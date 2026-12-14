@@ -42,7 +42,7 @@ Choose the guide that matches what you need:
 ### Fleet and Charging Setup
 
 - Editable truck inventory with vehicle name, battery size, maximum charge rate, and charging status.
-- [12 dated vehicle configurations](docs/apparatus-review.md) from Rosenbauer, Pierce, E-ONE and Emergency One, plus custom entries. An asterisk flags an assumed charge limit.
+- [12 Electric Firetruck configurations](docs/apparatus-review.md) from Rosenbauer, Pierce, E-ONE and Emergency One, plus custom entries. An asterisk flags an assumed charge limit.
 - Built-in example scenarios for common charging arrangements.
 - Support for both Level 2 and Level 3 charging.
 - Charger cabinet location control for in-bay equipment versus outdoor or electrical-room equipment.
@@ -122,10 +122,10 @@ In this example, two trucks charge at 150 kW each. The charger cabinets contribu
 
 ### 3.0.0
 
-- Select the trucks charging together and see total bay heat in BTU/h and kW alongside an illustration of the two heat sources.
-- Choose from 12 dated apparatus configurations. An asterisk identifies charging limits that need verification.
-- Review changed assumptions, named variables and the wildfire smoke note alongside the airflow estimate.
-- The heat breakdown, report and Excel export now use each truck’s charging limit consistently. Existing saved scenarios and shared links retain their values.
+- Completely updated user interface substantially reduces clutter.
+- A new illustration of the two heat sources updates the building envelope when you select indoor or outdoor charging facilities.
+- Choose from 12 real-world electric firetruck configurations. 
+- The heat breakdown, report and Excel export now use each truck’s charging limit consistently. 
 
 ### Earlier versions
 
