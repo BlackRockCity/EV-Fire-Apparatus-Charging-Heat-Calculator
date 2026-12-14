@@ -630,7 +630,8 @@ describe("UI summary, presets, and report mode", () => {
     const dom = createApp();
     addTruck(dom.window, { name: "<img src=x onerror=\"window.__xlsXss=true\">" });
 
-    expect(dom.window.eval("APP_VERSION")).toBe("2.4.0");
+    const { version } = JSON.parse(readFileSync(resolve("package.json"), "utf8"));
+    expect(dom.window.eval("APP_VERSION")).toBe(version);
     const report = dom.window.generateReportHTML();
     expect(report).toContain("Download Excel");
     expect(report).toContain("downloadReportExcel()");
@@ -650,7 +651,7 @@ describe("UI summary, presets, and report mode", () => {
     expect(sheet).toContain("Scenario Report");
     expect(sheet).toContain("Generated");
     expect(sheet).toContain("App version");
-    expect(sheet).toContain("2.4.0");
+    expect(sheet).toContain(`<t>${version}</t>`);
     expect(sheet).toContain("Scenario summary");
     expect(sheet).toContain("Headline results");
     expect(sheet).toContain("Input assumptions");

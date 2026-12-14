@@ -1,6 +1,6 @@
 # EV Fire Apparatus Charging Heat Calculator
 
-**Current version: 2.4.0**
+**Current version: 3.0.0**
 
 <img src="./docs/assets/FiretrucksSVG-iOS-Default-1024x1024@1x.png" alt="EV Charger and Fire Trucks icon" width="90" align="right">
 
@@ -16,7 +16,7 @@ The calculator runs from the static [`index.html`](index.html) file and supports
 
 ###### Use the calculator: https://blackrockcity.github.io/EV-Fire-Apparatus-Charging-Heat-Calculator
 
-[Mobile view, calculation method, and printable report](#screenshots) · [Design and verification notes](docs/redesign.md)
+[Calculation method and printable report](#screenshots) · [Design and verification notes](docs/redesign.md)
 
 ![Desktop calculator with two of three trucks charging and an estimated bay heat load of 133,068 BTU/h (39.00 kW)](./docs/screenshots/redesign/after-full.png)
 
@@ -108,17 +108,26 @@ For detailed operating instructions, see the [User Guide](docs/USER_GUIDE.md).
 
 In this example, two trucks charge at 150 kW each. The charger cabinets contribute 15 kW of heat and the trucks contribute 24 kW, for a total of **39.00 kW (133,068 BTU/h)**.
 
-| Mobile fleet selection | Airflow and calculation method |
-| --- | --- |
-| ![Phone view showing two charging trucks and one reserve](./docs/screenshots/redesign/after-phone.png) | ![Wildfire smoke note above the airflow estimate and formula with named variables](./docs/screenshots/redesign/calculation-method.png) |
+### Airflow and Calculation Method
 
-[Full phone layout](docs/screenshots/redesign/after-phone-full.png) · [Tablet layout](docs/screenshots/redesign/after-tablet.png) · [Before and after](docs/comparison.html)
+![Wildfire smoke note above the airflow estimate and formula with named variables](./docs/screenshots/redesign/calculation-method.png)
+
+[Before and after](docs/comparison.html)
 
 ### Printable Report
 
 ![Mixed-fleet scenario report](./docs/screenshots/redesign/after-report.png)
 
 ## Version History
+
+### 3.0.0
+
+- Select the trucks charging together and see total bay heat in BTU/h and kW alongside an illustration of the two heat sources.
+- Choose from 12 dated apparatus configurations. An asterisk identifies charging limits that need verification.
+- Review changed assumptions, named variables and the wildfire smoke note alongside the airflow estimate.
+- The heat breakdown, report and Excel export now use each truck’s charging limit consistently. Existing saved scenarios and shared links retain their values.
+
+### Earlier versions
 
 - `2.4.0`: Added Excel/XLSX report export from generated scenario reports, with calculation-friendly numeric cells and separated units for downstream spreadsheet use.
 - `2.3.1`: Persian/Farsi and Swedish localization refinements plus integrated non-sticky header treatment.
