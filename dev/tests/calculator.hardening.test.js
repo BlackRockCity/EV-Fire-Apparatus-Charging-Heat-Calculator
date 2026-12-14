@@ -1269,3 +1269,69 @@ describe("traceable estimates", () => {
     }
   });
 });
+
+describe("dated apparatus configurations", () => {
+  it("builds every named variant with its own year, capacity and acceptance limit", () => {
+    const { window } = createApp();
+    const picker = window.document.getElementById("truckModelSelect");
+    const variants = [
+      ["Rosenbauer RTX (2022)", 132, 150],
+      ["Rosenbauer RT Berlin (2024)", 132, 150],
+      ["Rosenbauer RT EVIE (2025)", 132, 150],
+      ["Rosenbauer L32A-XS electric · Volvo FE (2024)", 198, 150, true],
+      ["Rosenbauer L32A-XS electric · MAN eTGM (2026)", 178, 250],
+      ["Rosenbauer PANTHER 6×6 electric · 1×150 kW (2026)", 256, 150],
+      ["Rosenbauer PANTHER 6×6 electric · 2×150 kW (2026)", 256, 300],
+      ["Pierce Volterra (2021)", 155, 150, true],
+      ["Pierce Volterra (2025)", 246, 150, true],
+      ["E-ONE Vector (2023)", 327, 150],
+      ["Emergency One EVO 1 (2020)", 280, 150],
+      ["Emergency One EVO Mark II (2022)", 315, 150]
+    ];
+    expect(picker.value).toBe("RTX");
+    expect(new Set(Array.from(picker.options, o => o.value)).size).toBe(variants.length + 1);
+    for (const [name, packKWh, vehMaxKW, assumedMax = false] of variants) {
+      const option = Array.from(picker.options).find(o => o.textContent === name);
+      expect(option, name).toBeDefined();
+      picker.value = option.value;
+      window.addTruckToInventory();
+      const truck = inventory(window).at(-1);
+      expect(truck).toMatchObject({ name, packKWh, vehMaxKW, charging:true });
+      expect(!!truck.assumedMax).toBe(assumedMax);
+    }
+    const original = inventory(window);
+    const saved = window.saveCurrentScenario("All variants");
+    window.reset();
+    window.applySavedScenario(saved.id);
+    expect(inventory(window)).toEqual(original);
+    const sheet = window.generateReportWorksheetXML();
+    const report = window.generateReportHTML();
+    for (const [name] of variants) {
+      expect(sheet).toContain(name);
+      expect(report).toContain(name);
+    }
+    expect(sheet).toContain(window.I18N.en.assumedLimit);
+    expect(report).toContain(window.I18N.en.assumedLimit);
+    expect(sheet).toMatch(/Pierce Volterra \(2025\) \*.*?<v>246<\/v>.*?<v>150<\/v>/);
+    picker.value = "CUSTOM";
+    window.addTruckToInventory();
+    expect(inventory(window).at(-1)).toMatchObject({ name: window.I18N.en.newTruck + " 1", packKWh:200, vehMaxKW:150 });
+  });
+
+  it("keeps historical shared and saved names and overrides independent of the new picker", () => {
+    const old = [
+      {id:"1", name:"Pierce Volterra", packKWh:155, vehMaxKW:124.5, charging:false},
+      {id:"2", name:"E-ONE Vector", packKWh:327, vehMaxKW:200, charging:true}
+    ];
+    const { window } = createApp("https://example.test/?p=300&inv=" + encodeURIComponent(JSON.stringify(old)));
+    expect(inventory(window)).toEqual(old);
+    expect(window.compute().totalKW).toBeCloseTo(26);
+    const saved = window.saveCurrentScenario("Legacy");
+    window.applyScenarioPreset("mixed-all-charging");
+    expect(inventory(window)[2]).toMatchObject({name:"E-ONE Vector (2023)", vehMaxKW:150});
+    expect(window.compute().totalKW).toBeCloseTo(58.5);
+    window.applySavedScenario(saved.id);
+    expect(inventory(window)).toEqual(old);
+    expect(window.compute().totalKW).toBeCloseTo(26);
+  });
+});

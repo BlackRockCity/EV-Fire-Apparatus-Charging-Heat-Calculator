@@ -65,9 +65,9 @@ figure a{display:block}
 </main>
 <script>
 const trucks = [
-  {id:"rtx",name:"Rosenbauer RTX",packKWh:132,vehMaxKW:150,charging:true},
-  {id:"vol",name:"Pierce Volterra",packKWh:155,vehMaxKW:150,charging:true},
-  {id:"eone",name:"E-ONE Vector",packKWh:327,vehMaxKW:200,charging:false}
+  {id:"rtx",name:"Rosenbauer RTX (2022)",packKWh:132,vehMaxKW:150,charging:true},
+  {id:"vol",name:"Pierce Volterra (2021)",packKWh:155,vehMaxKW:150,charging:true,assumedMax:true},
+  {id:"eone",name:"E-ONE Vector (2023)",packKWh:327,vehMaxKW:150,charging:false}
 ];
 const params = new URLSearchParams({sf:5000,nv:3,cc:2,ct:"L3",p:150,cl:"in",ec:95,ev:92,br:100,dt:10,df:1,s:0,units:"ip",inv:JSON.stringify(trucks)});
 const buttons = document.querySelectorAll("button");

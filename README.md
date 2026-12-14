@@ -42,7 +42,7 @@ Choose the guide that matches what you need:
 ### Fleet and Charging Setup
 
 - Editable truck inventory with vehicle name, battery size, maximum charge rate, and charging status.
-- Built-in electric fire apparatus presets, plus fully custom truck entries.
+- [12 dated vehicle configurations](docs/apparatus-review.md) from Rosenbauer, Pierce, E-ONE and Emergency One, plus custom entries. An asterisk flags an assumed charge limit.
 - Built-in example scenarios for common charging arrangements.
 - Support for both Level 2 and Level 3 charging.
 - Charger cabinet location control for in-bay equipment versus outdoor or electrical-room equipment.

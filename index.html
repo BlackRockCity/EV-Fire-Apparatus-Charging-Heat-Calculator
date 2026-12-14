@@ -94,7 +94,17 @@ th small{font:inherit}
 td{padding:8px 6px;border-top:1px solid var(--line);vertical-align:middle}
 td:last-child{padding-inline:3px}
 td input{padding:.46rem .55rem;min-height:38px;font-size:.93rem}
-td input[type=text]{font-weight:600}
+/* Mirror the name to wrap a complete variant and year without a horizontal scroll. */
+.vehicle-name{display:grid}
+.vehicle-name textarea,.vehicle-name span{grid-area:1/1;width:100%;font:600 .93rem/1.3 system-ui,sans-serif;letter-spacing:normal;white-space:pre-wrap;overflow-wrap:anywhere;min-height:38px;padding:.5rem .55rem;border:1px solid var(--border);border-radius:7px}
+.vehicle-name span{visibility:hidden}
+.vehicle-name textarea{color:inherit;background:var(--paper);resize:none;overflow:hidden;scroll-margin-block:5rem}
+.vehicle-name textarea:hover{border-color:#415c6e}
+.charge-limit{position:relative}
+.charge-limit.assumed input{padding-inline-end:1.4rem}
+.charge-limit.assumed:after{content:"*";position:absolute;inset-inline-end:.55rem;top:50%;transform:translateY(-42%);color:#995000;font-weight:700;pointer-events:none}
+#assumedLimit{color:#794209;font-size:.82rem;margin-top:.55rem}
+#assumedLimit b{font-size:1rem}
 td label.cell-label{display:none}
 .toggle{display:flex;align-items:center;justify-content:center;cursor:pointer;width:100%;min-height:42px;gap:7px}
 .toggle input{appearance:none;display:grid;place-items:center;margin:0;width:24px;height:24px;flex:none;min-height:0;padding:0;border:1.5px solid #657887;border-radius:5px}
@@ -103,7 +113,15 @@ td label.cell-label{display:none}
 .toggle span{display:none}
 tr.charging-active{background:#f1f9f6}
 tr:last-child td{border-bottom:1px solid var(--line)}
-.model-select-row{gap:.7rem;margin-top:14px}
+.model-select-row{gap:.7rem;margin-top:14px;align-items:stretch}
+/* Retain native selection and keyboard behavior while allowing long variants to wrap. */
+.model-choice{position:relative;flex:1;display:grid}
+.model-choice select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.model-preview{display:flex;align-items:center;align-content:center;flex-wrap:wrap;gap:.15rem .7rem;min-height:42px;padding-block:.5rem;padding-inline:.8rem 2.2rem;border:1px solid var(--border);border-radius:7px;font-size:.925rem;font-weight:550;line-height:1.32}
+.model-preview svg{position:absolute;inset-inline-end:.7rem;top:50%;transform:translateY(-50%);width:1rem}
+#modelSpecs{font-size:.81rem;color:var(--muted);font-weight:450}
+.model-choice:hover .model-preview{border-color:#415c6e}
+.model-choice:focus-within .model-preview{outline:3px solid var(--focus);outline-offset:3px}
 #addTruck{flex:none;max-width:48%;padding-inline:1rem}
 #addTruck span:first-child{font-size:1.25rem;line-height:1}
 #inventorySummary,.reset-row{margin-top:10px;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
@@ -295,7 +313,9 @@ a{color:#225371;text-underline-offset:3px;padding-block:4px}
   td label.cell-label{display:block;font-size:.84rem;font-weight:580}
   .charging-active .toggle{color:var(--active)}
   td label.cell-label{color:var(--muted);margin-block-end:3px;font-size:.79rem}
+  .vehicle-name textarea,.vehicle-name span{font-size:1rem;min-height:44px;padding-block:.65rem}
   .model-select-row{gap:8px}
+  .model-preview{font-size:1rem;min-height:44px;padding-inline:.55rem 1.8rem}
   #addTruck{padding-inline:.65rem;gap:.3rem;min-height:44px}
   .fields{grid-template-columns:1fr;margin-top:12px}
   #assumptions summary{gap:7px}
@@ -316,18 +336,23 @@ a{color:#225371;text-underline-offset:3px;padding-block:4px}
   #bayView{max-width:none}
   .links{gap:.5rem}
 }
+@media(max-width:520px){
+  .model-select-row{flex-direction:column}
+  #addTruck{max-width:none}
+  .vehicle-name textarea,.vehicle-name span{padding-inline:.35rem;letter-spacing:-.012em}
+}
 @media(max-width:385px){
   .left-column,.reading{padding-inline:12px}
   #fleetTitle .icon,#addTruck span:first-child,.actions .icon{display:none}
   #scenarios summary{padding:.35rem;font-size:.8rem}
-  .model-select-row{flex-direction:column;align-items:stretch}
-  #addTruck{max-width:none}
   .language-control select{font-size:1rem}
   .air-output>div{font-size:.8rem}
   #toResults{font-size:.78rem;gap:.25rem}
   #cfm{font-size:1.1rem}
 }
 @media (forced-colors:active){
+  .model-choice select{position:static;opacity:1}
+  .model-preview{display:none}
   .toggle input{appearance:auto}
   .toggle input:checked:after{display:none}
   select{appearance:auto}
@@ -454,9 +479,17 @@ a{color:#225371;text-underline-offset:3px;padding-block:4px}
           </table>
         </div>
         <div class="model-select-row">
-          <select id="truckModelSelect" data-i18n-aria-label="selectTruckModelLabel"></select>
+          <div class="model-choice">
+            <div class="model-preview" aria-hidden="true">
+              <bdi id="modelName" dir="auto"></bdi>
+              <bdi id="modelSpecs" dir="ltr"></bdi>
+              <svg class="icon chevron"><use href="#i-chevron"></use></svg>
+            </div>
+            <select id="truckModelSelect" data-i18n-aria-label="selectTruckModelLabel"></select>
+          </div>
           <button class="primary" id="addTruck"><span aria-hidden="true">＋</span> <span data-i18n="chargeAction"></span></button>
         </div>
+        <p id="assumedLimit" hidden><b aria-hidden="true">*</b> <span data-i18n="assumedLimit"></span></p>
         <div id="inventoryEmpty">
           <button id="example"><span data-i18n="examplePresets"></span> · <span data-i18n="presetMixedLarge"></span> <b>↗</b></button>
         </div>
@@ -678,33 +711,24 @@ a{color:#225371;text-underline-offset:3px;padding-block:4px}
   </footer>
 
 <script>
-/* ---------- Data (Updated with verified 2025 specs) ---------- */
+/* ---------- Apparatus configurations and source years: docs/apparatus-review.md ---------- */
 const APP_VERSION = "2.4.0";
+// IDs identify picker choices and built-in examples only. Saved fleets own their values.
+// A PANTHER uses one row in either configuration, with the total limit across its inputs.
 const MODELS = [
-  {
-    id: "RTX",
-    name: "Rosenbauer RTX",
-    packKWh: 132,
-    vehMaxKW: 150,
-  },
-  {
-    id: "VOL",
-    name: "Pierce Volterra",
-    packKWh: 155,
-    vehMaxKW: 150,
-  },
-  {
-    id: "EONE",
-    name: "E-ONE Vector",
-    packKWh: 327,
-    vehMaxKW: 200,
-  },
-  {
-    id: "CUSTOM",
-    name: "Custom…",
-    packKWh: 200,
-    vehMaxKW: 150,
-  }
+  {id:"RTX", name:"Rosenbauer RTX (2022)", packKWh:132, vehMaxKW:150},
+  {id:"RT_BERLIN", name:"Rosenbauer RT Berlin (2024)", packKWh:132, vehMaxKW:150},
+  {id:"RT_EVIE", name:"Rosenbauer RT EVIE (2025)", packKWh:132, vehMaxKW:150},
+  {id:"L32_VOLVO", name:"Rosenbauer L32A-XS electric · Volvo FE (2024)", packKWh:198, vehMaxKW:150, assumedMax:true},
+  {id:"L32_MAN", name:"Rosenbauer L32A-XS electric · MAN eTGM (2026)", packKWh:178, vehMaxKW:250},
+  {id:"PANTHER_1", name:"Rosenbauer PANTHER 6×6 electric · 1×150 kW (2026)", packKWh:256, vehMaxKW:150},
+  {id:"PANTHER_2", name:"Rosenbauer PANTHER 6×6 electric · 2×150 kW (2026)", packKWh:256, vehMaxKW:300},
+  {id:"VOL", name:"Pierce Volterra (2021)", packKWh:155, vehMaxKW:150, assumedMax:true},
+  {id:"VOL_2025", name:"Pierce Volterra (2025)", packKWh:246, vehMaxKW:150, assumedMax:true},
+  {id:"EONE", name:"E-ONE Vector (2023)", packKWh:327, vehMaxKW:150},
+  {id:"EVO_1", name:"Emergency One EVO 1 (2020)", packKWh:280, vehMaxKW:150},
+  {id:"EVO_2", name:"Emergency One EVO Mark II (2022)", packKWh:315, vehMaxKW:150},
+  {id:"CUSTOM", name:"Custom…", packKWh:200, vehMaxKW:150}
 ];
 
 // Truck inventory
@@ -6042,6 +6066,7 @@ Object.entries(DOWNLOAD_XLS_I18N).forEach(([code, label]) => {
 });
 const WORKSPACE_COPY = {
   "en": {
+    assumedLimit: "Assumed charge limit. Check the vehicle specifications.",
     purpose: "Estimate how much heat charging electric fire vehicles adds to the apparatus bay.",
     countCharging: "{active} of {total} charging", fleetHint: "Check the vehicles charging at the same time.",
     chargingSetup: "Charging setup", requestedPower: "Requested power per vehicle", assumptions: "Charging assumptions", changed: "Changed",
@@ -6053,6 +6078,7 @@ const WORKSPACE_COPY = {
     loadDensity: "Heat per area", coolingLoad: "Cooling load", perTruck: "Heat at requested power, per vehicle"
   },
   "zh-Hans": {
+    assumedLimit: "此充电功率上限为假设值，请核对车辆规格。",
     purpose: "估算电动消防车充电时向车库释放的热量。",
     countCharging: "共 {total} 辆，{active} 辆正在充电", fleetHint: "勾选同时充电的车辆。",
     chargingSetup: "充电设置", requestedPower: "每辆车的请求功率", assumptions: "充电假设条件", changed: "已更改",
@@ -6064,6 +6090,7 @@ const WORKSPACE_COPY = {
     loadDensity: "单位面积热负荷", coolingLoad: "冷负荷", perTruck: "按请求功率计算的单车发热量"
   },
   "es": {
+    assumedLimit: "Límite de carga estimado. Compruebe las especificaciones del vehículo.",
     purpose: "Estima cuánto calor libera en la bahía la carga de los vehículos eléctricos de bomberos.",
     countCharging: "{active} de {total} en carga", fleetHint: "Marca los vehículos que se cargan al mismo tiempo.",
     chargingSetup: "Configuración de carga", requestedPower: "Potencia solicitada por vehículo", assumptions: "Supuestos de carga", changed: "Modificado",
@@ -6075,6 +6102,7 @@ const WORKSPACE_COPY = {
     loadDensity: "Calor por unidad de área", coolingLoad: "Carga de refrigeración", perTruck: "Calor por vehículo a la potencia solicitada"
   },
   "fr": {
+    assumedLimit: "Limite de charge supposée. Vérifiez les caractéristiques du véhicule.",
     purpose: "Estimez la chaleur dégagée dans la baie lors de la recharge des véhicules électriques de lutte contre l’incendie.",
     countCharging: "{active} sur {total} en charge", fleetHint: "Cochez les véhicules qui se rechargent en même temps.",
     chargingSetup: "Paramètres de charge", requestedPower: "Puissance demandée par véhicule", assumptions: "Hypothèses de charge", changed: "Modifié",
@@ -6086,6 +6114,7 @@ const WORKSPACE_COPY = {
     loadDensity: "Chaleur par unité de surface", coolingLoad: "Charge frigorifique", perTruck: "Chaleur par véhicule à la puissance demandée"
   },
   "de": {
+    assumedLimit: "Angenommene Ladegrenze. Bitte die Fahrzeugdaten prüfen.",
     purpose: "Schätzen Sie, wie viel Wärme beim Laden elektrischer Feuerwehrfahrzeuge in die Fahrzeughalle gelangt.",
     countCharging: "{active} von {total} am Laden", fleetHint: "Markieren Sie die Fahrzeuge, die gleichzeitig laden.",
     chargingSetup: "Ladeeinstellungen", requestedPower: "Angeforderte Leistung je Fahrzeug", assumptions: "Annahmen zum Laden", changed: "Geändert",
@@ -6097,6 +6126,7 @@ const WORKSPACE_COPY = {
     loadDensity: "Wärme je Fläche", coolingLoad: "Kühllast", perTruck: "Wärme je Fahrzeug bei angeforderter Leistung"
   },
   "ja": {
+    assumedLimit: "充電電力の上限は仮定値です。車両の仕様をご確認ください。",
     purpose: "電動消防車の充電時に車庫内に放出される熱量を見積もります。",
     countCharging: "{total} 台中 {active} 台が充電中", fleetHint: "同時に充電する車両にチェックを入れてください。",
     chargingSetup: "充電設定", requestedPower: "車両ごとの要求電力", assumptions: "充電の前提条件", changed: "変更あり",
@@ -6108,6 +6138,7 @@ const WORKSPACE_COPY = {
     loadDensity: "単位面積あたりの熱負荷", coolingLoad: "冷房負荷", perTruck: "要求電力での 1 台あたりの発熱量"
   },
   "ko": {
+    assumedLimit: "가정한 최대 충전 전력입니다. 차량 사양을 확인하세요.",
     purpose: "전기 소방차를 충전할 때 차고 안으로 방출되는 열량을 추정합니다.",
     countCharging: "총 {total}대 중 {active}대 충전 중", fleetHint: "동시에 충전하는 차량을 선택하세요.",
     chargingSetup: "충전 설정", requestedPower: "차량당 요청 전력", assumptions: "충전 가정값", changed: "변경됨",
@@ -6119,6 +6150,7 @@ const WORKSPACE_COPY = {
     loadDensity: "단위 면적당 열부하", coolingLoad: "냉방 부하", perTruck: "요청 전력에서 차량당 발생하는 열량"
   },
   "pt": {
+    assumedLimit: "Limite de carga estimado. Confira as especificações do veículo.",
     purpose: "Estime quanto calor a recarga dos veículos elétricos dos bombeiros libera na garagem.",
     countCharging: "{active} de {total} em recarga", fleetHint: "Marque os veículos que estão carregando ao mesmo tempo.",
     chargingSetup: "Configuração de recarga", requestedPower: "Potência solicitada por veículo", assumptions: "Premissas de recarga", changed: "Alterado",
@@ -6130,6 +6162,7 @@ const WORKSPACE_COPY = {
     loadDensity: "Calor por unidade de área", coolingLoad: "Carga de refrigeração", perTruck: "Calor por veículo na potência solicitada"
   },
   "ar": {
+    assumedLimit: "حد قدرة الشحن مفترض. تحقّق من مواصفات المركبة.",
     purpose: "قدّر كمية الحرارة التي يطلقها شحن مركبات الإطفاء الكهربائية داخل المرآب.",
     countCharging: "قيد الشحن {active} من أصل {total}", fleetHint: "حدّد المركبات التي تُشحن في الوقت نفسه.",
     chargingSetup: "إعدادات الشحن", requestedPower: "القدرة المطلوبة لكل مركبة", assumptions: "افتراضات الشحن", changed: "تم التعديل",
@@ -6141,6 +6174,7 @@ const WORKSPACE_COPY = {
     loadDensity: "الحرارة لكل وحدة مساحة", coolingLoad: "حمل التبريد", perTruck: "الحرارة لكل مركبة عند القدرة المطلوبة"
   },
   "hi": {
+    assumedLimit: "चार्जिंग सीमा अनुमानित है। वाहन के विनिर्देश जाँचें।",
     purpose: "अनुमान लगाएँ कि इलेक्ट्रिक दमकल वाहनों को चार्ज करने पर गैराज में कितनी ऊष्मा निकलती है।",
     countCharging: "{total} में से {active} चार्ज हो रहे हैं", fleetHint: "एक साथ चार्ज होने वाले वाहनों पर सही का निशान लगाएँ।",
     chargingSetup: "चार्जिंग सेटिंग", requestedPower: "प्रति वाहन अनुरोधित पावर", assumptions: "चार्जिंग संबंधी मान्यताएँ", changed: "बदला गया",
@@ -6152,6 +6186,7 @@ const WORKSPACE_COPY = {
     loadDensity: "प्रति इकाई क्षेत्रफल ऊष्मा", coolingLoad: "कूलिंग लोड", perTruck: "अनुरोधित पावर पर प्रति वाहन ऊष्मा"
   },
   "bn": {
+    assumedLimit: "চার্জিং সীমা আনুমানিক। গাড়ির কারিগরি তথ্য যাচাই করুন।",
     purpose: "বৈদ্যুতিক দমকলের গাড়ি চার্জ করার সময় গ্যারেজে কতটা তাপ নির্গত হয় তা অনুমান করুন।",
     countCharging: "{total}টির মধ্যে {active}টি চার্জ হচ্ছে", fleetHint: "একই সময়ে যে গাড়িগুলো চার্জ হয় সেগুলোতে টিক দিন।",
     chargingSetup: "চার্জিং সেটিংস", requestedPower: "প্রতি গাড়ির জন্য অনুরোধ করা পাওয়ার", assumptions: "চার্জিংয়ের জন্য ধরে নেওয়া মান", changed: "পরিবর্তিত",
@@ -6163,6 +6198,7 @@ const WORKSPACE_COPY = {
     loadDensity: "একক ক্ষেত্রফলপ্রতি তাপ", coolingLoad: "কুলিং লোড", perTruck: "অনুরোধ করা পাওয়ারে প্রতি গাড়ির তাপ"
   },
   "id": {
+    assumedLimit: "Batas daya pengisian ini merupakan asumsi. Periksa spesifikasi kendaraan.",
     purpose: "Perkirakan panas yang dilepas ke garasi saat kendaraan pemadam kebakaran listrik mengisi daya.",
     countCharging: "{active} dari {total} sedang mengisi daya", fleetHint: "Centang kendaraan yang mengisi daya bersamaan.",
     chargingSetup: "Pengaturan pengisian daya", requestedPower: "Daya yang diminta per kendaraan", assumptions: "Asumsi pengisian daya", changed: "Diubah",
@@ -6174,6 +6210,7 @@ const WORKSPACE_COPY = {
     loadDensity: "Panas per satuan luas", coolingLoad: "Beban pendinginan", perTruck: "Panas per kendaraan pada daya yang diminta"
   },
   "ur": {
+    assumedLimit: "چارجنگ کی حد تخمینی ہے۔ گاڑی کی تکنیکی تفصیلات دیکھیں۔",
     purpose: "اندازہ لگائیں کہ آگ بجھانے والی برقی گاڑیوں کو چارج کرنے سے گیراج میں کتنی حرارت خارج ہوتی ہے۔",
     countCharging: "{total} میں سے {active} زیرِ چارج", fleetHint: "ایک ہی وقت میں چارج ہونے والی گاڑیوں پر نشان لگائیں۔",
     chargingSetup: "چارجنگ کی ترتیبات", requestedPower: "فی گاڑی مطلوبہ پاور", assumptions: "چارجنگ کے مفروضے", changed: "تبدیل شدہ",
@@ -6185,6 +6222,7 @@ const WORKSPACE_COPY = {
     loadDensity: "فی اکائی رقبہ حرارت", coolingLoad: "کولنگ لوڈ", perTruck: "مطلوبہ پاور پر فی گاڑی حرارت"
   },
   "ru": {
+    assumedLimit: "Предполагаемый предел мощности зарядки. Проверьте характеристики автомобиля.",
     purpose: "Оцените, сколько тепла поступает в бокс при зарядке электрических пожарных машин.",
     countCharging: "На зарядке {active} из {total}", fleetHint: "Отметьте машины, которые заряжаются одновременно.",
     chargingSetup: "Параметры зарядки", requestedPower: "Запрошенная мощность на машину", assumptions: "Допущения по зарядке", changed: "Изменено",
@@ -6196,6 +6234,7 @@ const WORKSPACE_COPY = {
     loadDensity: "Тепло на единицу площади", coolingLoad: "Нагрузка на охлаждение", perTruck: "Тепловыделение на машину при запрошенной мощности"
   },
   "it": {
+    assumedLimit: "Limite di ricarica ipotizzato. Verificare le specifiche del veicolo.",
     purpose: "Stima il calore rilasciato nell’autorimessa durante la ricarica dei veicoli antincendio elettrici.",
     countCharging: "{active} su {total} in carica", fleetHint: "Seleziona i veicoli in carica contemporaneamente.",
     chargingSetup: "Impostazioni di ricarica", requestedPower: "Potenza richiesta per veicolo", assumptions: "Ipotesi di ricarica", changed: "Modificato",
@@ -6207,6 +6246,7 @@ const WORKSPACE_COPY = {
     loadDensity: "Calore per unità di superficie", coolingLoad: "Carico di raffreddamento", perTruck: "Calore per veicolo alla potenza richiesta"
   },
   "vi": {
+    assumedLimit: "Giới hạn sạc giả định. Hãy kiểm tra thông số của xe.",
     purpose: "Ước tính lượng nhiệt tỏa vào nhà để xe khi sạc xe chữa cháy chạy điện.",
     countCharging: "Đang sạc {active} trong số {total} xe", fleetHint: "Đánh dấu các xe sạc cùng lúc.",
     chargingSetup: "Thiết lập sạc", requestedPower: "Công suất yêu cầu mỗi xe", assumptions: "Giả định khi sạc", changed: "Đã thay đổi",
@@ -6218,6 +6258,7 @@ const WORKSPACE_COPY = {
     loadDensity: "Nhiệt trên đơn vị diện tích", coolingLoad: "Tải làm mát", perTruck: "Nhiệt mỗi xe ở công suất yêu cầu"
   },
   "tr": {
+    assumedLimit: "Varsayılan şarj sınırı. Aracın teknik özelliklerini kontrol edin.",
     purpose: "Elektrikli itfaiye araçları şarj edilirken garaja ne kadar ısı yayıldığını tahmin edin.",
     countCharging: "{total} araçtan {active} tanesi şarj oluyor", fleetHint: "Aynı anda şarj olan araçları işaretleyin.",
     chargingSetup: "Şarj ayarları", requestedPower: "Araç başına talep edilen güç", assumptions: "Şarj varsayımları", changed: "Değiştirildi",
@@ -6229,6 +6270,7 @@ const WORKSPACE_COPY = {
     loadDensity: "Birim alan başına ısı", coolingLoad: "Soğutma yükü", perTruck: "Talep edilen güçte araç başına ısı"
   },
   "th": {
+    assumedLimit: "ขีดจำกัดกำลังชาร์จเป็นค่าที่สมมติขึ้น โปรดตรวจสอบข้อมูลจำเพาะของรถ",
     purpose: "ประเมินความร้อนที่ปล่อยเข้าสู่โรงจอดรถขณะชาร์จรถดับเพลิงไฟฟ้า",
     countCharging: "กำลังชาร์จ {active} จาก {total} คัน", fleetHint: "เลือกช่องของรถที่ชาร์จพร้อมกัน",
     chargingSetup: "การตั้งค่าการชาร์จ", requestedPower: "กำลังไฟที่ขอต่อคัน", assumptions: "สมมติฐานการชาร์จ", changed: "เปลี่ยนแล้ว",
@@ -6240,6 +6282,7 @@ const WORKSPACE_COPY = {
     loadDensity: "ความร้อนต่อหน่วยพื้นที่", coolingLoad: "ภาระความเย็น", perTruck: "ความร้อนต่อคันที่กำลังไฟที่ขอ"
   },
   "fa": {
+    assumedLimit: "حد توان شارژ فرضی است. مشخصات خودرو را بررسی کنید.",
     purpose: "برآورد کنید شارژ خودروهای برقی آتش‌نشانی چه مقدار گرما وارد سالن خودروها می‌کند.",
     countCharging: "{active} از {total} خودرو در حال شارژ", fleetHint: "خودروهایی را که هم‌زمان شارژ می‌شوند علامت بزنید.",
     chargingSetup: "تنظیمات شارژ", requestedPower: "توان درخواستی هر خودرو", assumptions: "فرض‌های شارژ", changed: "تغییر یافته",
@@ -6251,6 +6294,7 @@ const WORKSPACE_COPY = {
     loadDensity: "گرما در واحد سطح", coolingLoad: "بار سرمایشی", perTruck: "گرمای هر خودرو با توان درخواستی"
   },
   "sw": {
+    assumedLimit: "Kikomo cha kuchaji kimekadiriwa. Angalia vipimo vya gari.",
     purpose: "Kadiria joto linalotolewa ndani ya gereji wakati wa kuchaji magari ya umeme ya kuzima moto.",
     countCharging: "Magari {active} kati ya {total} yanachajiwa", fleetHint: "Weka alama kwenye magari yanayochajiwa kwa wakati mmoja.",
     chargingSetup: "Mipangilio ya kuchaji", requestedPower: "Nguvu ya umeme iliyoombwa kwa kila gari", assumptions: "Makisio ya kuchaji", changed: "Imebadilishwa",
@@ -6262,6 +6306,7 @@ const WORKSPACE_COPY = {
     loadDensity: "Joto kwa kila kipimo cha eneo", coolingLoad: "Mzigo wa kupoza", perTruck: "Joto kwa kila gari kwa nguvu iliyoombwa"
   },
   "zh-Hant": {
+    assumedLimit: "此充電功率上限為假設值，請核對車輛規格。",
     purpose: "估算電動消防車充電時釋放到車庫內的熱量。",
     countCharging: "共 {total} 輛，{active} 輛充電中", fleetHint: "勾選同時充電的車輛。",
     chargingSetup: "充電設定", requestedPower: "每輛車的要求功率", assumptions: "充電假設條件", changed: "已變更",
@@ -6273,6 +6318,7 @@ const WORKSPACE_COPY = {
     loadDensity: "單位面積熱負荷", coolingLoad: "冷房負荷", perTruck: "依要求功率計算的每車發熱量"
   },
   "nl": {
+    assumedLimit: "Aangenomen laadlimiet. Controleer de voertuigspecificaties.",
     purpose: "Schat hoeveel warmte er in de remise vrijkomt bij het opladen van elektrische brandweervoertuigen.",
     countCharging: "{active} van {total} aan het laden", fleetHint: "Vink de voertuigen aan die tegelijk laden.",
     chargingSetup: "Laadinstellingen", requestedPower: "Gevraagd vermogen per voertuig", assumptions: "Aannames voor het laden", changed: "Gewijzigd",
@@ -6284,6 +6330,7 @@ const WORKSPACE_COPY = {
     loadDensity: "Warmte per oppervlakte-eenheid", coolingLoad: "Koellast", perTruck: "Warmte per voertuig bij het gevraagde vermogen"
   },
   "pl": {
+    assumedLimit: "Przyjęty limit mocy ładowania. Sprawdź dane techniczne pojazdu.",
     purpose: "Oszacuj, ile ciepła trafia do garażu podczas ładowania elektrycznych wozów strażackich.",
     countCharging: "W trakcie ładowania {active} z {total}", fleetHint: "Zaznacz pojazdy ładowane jednocześnie.",
     chargingSetup: "Ustawienia ładowania", requestedPower: "Żądana moc na pojazd", assumptions: "Założenia dotyczące ładowania", changed: "Zmieniono",
@@ -6295,6 +6342,7 @@ const WORKSPACE_COPY = {
     loadDensity: "Ciepło na jednostkę powierzchni", coolingLoad: "Obciążenie chłodnicze", perTruck: "Ciepło na pojazd przy żądanej mocy"
   },
   "sv": {
+    assumedLimit: "Antagen laddgräns. Kontrollera fordonets specifikationer.",
     purpose: "Beräkna hur mycket värme som avges i vagnhallen när eldrivna brandfordon laddas.",
     countCharging: "{active} av {total} laddar", fleetHint: "Markera de fordon som laddar samtidigt.",
     chargingSetup: "Laddinställningar", requestedPower: "Begärd effekt per fordon", assumptions: "Antaganden om laddning", changed: "Ändrat",
@@ -6306,6 +6354,7 @@ const WORKSPACE_COPY = {
     loadDensity: "Värme per ytenhet", coolingLoad: "Kyllast", perTruck: "Värme per fordon vid begärd effekt"
   },
   "da": {
+    assumedLimit: "Antaget ladegrænse. Kontrollér køretøjets specifikationer.",
     purpose: "Beregn, hvor meget varme der afgives i vognhallen, når elektriske brandkøretøjer oplades.",
     countCharging: "{active} af {total} oplades", fleetHint: "Markér de køretøjer, der oplades samtidig.",
     chargingSetup: "Indstillinger for opladning", requestedPower: "Ønsket effekt pr. køretøj", assumptions: "Forudsætninger for opladning", changed: "Ændret",
@@ -6317,6 +6366,7 @@ const WORKSPACE_COPY = {
     loadDensity: "Varme pr. arealenhed", coolingLoad: "Kølebelastning", perTruck: "Varme pr. køretøj ved ønsket effekt"
   },
   "nb": {
+    assumedLimit: "Antatt ladegrense. Kontroller kjøretøyets spesifikasjoner.",
     purpose: "Beregn hvor mye varme som avgis i vognhallen når elektriske brannbiler lades.",
     countCharging: "{active} av {total} lades", fleetHint: "Kryss av for kjøretøyene som lades samtidig.",
     chargingSetup: "Ladeinnstillinger", requestedPower: "Ønsket effekt per kjøretøy", assumptions: "Forutsetninger for lading", changed: "Endret",
@@ -6328,6 +6378,7 @@ const WORKSPACE_COPY = {
     loadDensity: "Varme per arealenhet", coolingLoad: "Kjølebelastning", perTruck: "Varme per kjøretøy ved ønsket effekt"
   },
   "fi": {
+    assumedLimit: "Oletettu lataustehon raja. Tarkista ajoneuvon tekniset tiedot.",
     purpose: "Arvioi, kuinka paljon lämpöä sähköisten pelastusajoneuvojen lataus tuottaa kalustohalliin.",
     countCharging: "Latauksessa {active}/{total}", fleetHint: "Valitse samanaikaisesti ladattavat ajoneuvot.",
     chargingSetup: "Latausasetukset", requestedPower: "Pyydetty teho ajoneuvoa kohti", assumptions: "Latausta koskevat oletukset", changed: "Muutettu",
@@ -6339,6 +6390,7 @@ const WORKSPACE_COPY = {
     loadDensity: "Lämpö pinta-alayksikköä kohti", coolingLoad: "Jäähdytyskuorma", perTruck: "Ajoneuvokohtainen lämpö pyydetyllä teholla"
   },
   "cs": {
+    assumedLimit: "Předpokládaný limit nabíjecího výkonu. Ověřte technické údaje vozidla.",
     purpose: "Odhadněte, kolik tepla se při nabíjení elektrických hasičských vozidel uvolní do garáže.",
     countCharging: "Nabíjí se {active} z {total}", fleetHint: "Zaškrtněte vozidla, která se nabíjejí současně.",
     chargingSetup: "Nastavení nabíjení", requestedPower: "Požadovaný výkon na vozidlo", assumptions: "Předpoklady nabíjení", changed: "Změněno",
@@ -6350,6 +6402,7 @@ const WORKSPACE_COPY = {
     loadDensity: "Teplo na jednotku plochy", coolingLoad: "Chladicí zátěž", perTruck: "Teplo na vozidlo při požadovaném výkonu"
   },
   "el": {
+    assumedLimit: "Εκτιμώμενο όριο φόρτισης. Ελέγξτε τις προδιαγραφές του οχήματος.",
     purpose: "Εκτιμήστε πόση θερμότητα εκλύεται στον χώρο στάθμευσης κατά τη φόρτιση ηλεκτρικών πυροσβεστικών οχημάτων.",
     countCharging: "Σε φόρτιση {active} από {total}", fleetHint: "Επιλέξτε τα οχήματα που φορτίζονται ταυτόχρονα.",
     chargingSetup: "Ρυθμίσεις φόρτισης", requestedPower: "Ζητούμενη ισχύς ανά όχημα", assumptions: "Παραδοχές φόρτισης", changed: "Τροποποιήθηκε",
@@ -6361,6 +6414,7 @@ const WORKSPACE_COPY = {
     loadDensity: "Θερμότητα ανά μονάδα επιφάνειας", coolingLoad: "Ψυκτικό φορτίο", perTruck: "Θερμότητα ανά όχημα στη ζητούμενη ισχύ"
   },
   "he": {
+    assumedLimit: "מגבלת הטעינה היא הערכה. יש לבדוק את מפרט הרכב.",
     purpose: "אפשר להעריך כמה חום נפלט אל אולם הרכב בזמן טעינת רכבי כיבוי חשמליים.",
     countCharging: "בטעינה {active} מתוך {total}", fleetHint: "סמנו את כלי הרכב שנטענים בו־זמנית.",
     chargingSetup: "הגדרות טעינה", requestedPower: "הספק מבוקש לכל רכב", assumptions: "הנחות לגבי הטעינה", changed: "שונה",
@@ -6372,6 +6426,7 @@ const WORKSPACE_COPY = {
     loadDensity: "חום ליחידת שטח", coolingLoad: "עומס קירור", perTruck: "חום לכל רכב בהספק המבוקש"
   },
   "hu": {
+    assumedLimit: "Feltételezett töltési korlát. Ellenőrizze a jármű műszaki adatait.",
     purpose: "Becsülje meg, mennyi hő jut a szertárba az elektromos tűzoltójárművek töltésekor.",
     countCharging: "Töltés alatt {active} / {total}", fleetHint: "Jelölje be az egyszerre töltött járműveket.",
     chargingSetup: "Töltési beállítások", requestedPower: "Igényelt teljesítmény járművenként", assumptions: "Töltési feltételezések", changed: "Módosítva",
@@ -6679,6 +6734,8 @@ function normalizeTruck(rawTruck, index = 0, existingIds = new Set()){
     vehMaxKW: clampNumber(rawTruck.vehMaxKW, 0, SAFE_LIMITS.MAX_VEH_MAX_KW, DEFAULTS.vehMaxKW),
     charging: rawTruck.charging === true
   };
+  // Older links and saved fleets keep their literal names and limits.
+  if(rawTruck.assumedMax === true) truck.assumedMax = true;
   if(!truck.id || existingIds.has(truck.id) || truck.id === "__proto__" || truck.id === "constructor"){
     truck.id = makeTruckId(index);
     addWarning(t("warningClamped"));
@@ -6702,15 +6759,16 @@ function normalizeInventory(rawInventory, options = {}){
     .filter(Boolean);
 }
 
-function truckFromModel(modelId, charging = true, index = 0){
+function truckFromModel(modelId, charging = true, index = 0, existingIds = new Set()){
   const model = MODELS.find(m => m.id === modelId) || MODELS[0];
   return normalizeTruck({
     id: makeTruckId(index),
     name: model.name,
     packKWh: model.packKWh,
     vehMaxKW: model.vehMaxKW,
+    assumedMax: model.assumedMax,
     charging
-  }, index, new Set());
+  }, index, existingIds);
 }
 
 function captureScenario(){
@@ -6891,7 +6949,9 @@ function refreshUnits(){
 function localizeWorkspace(){
   document.title = t("appTitle");
   document.querySelector("#method .formula-title").textContent = t("calculationMethodTitle").replace(/^📐\s*/, "");
-  $("truckModelSelect").querySelector('[value="CUSTOM"]').textContent = t("newTruck");
+  const custom = $("truckModelSelect").querySelector('[value="CUSTOM"]');
+  custom.textContent = t("newTruck");
+  custom.dir = "auto";
   // Counts are outputs, embedded in the reading order of each translation.
   const labels = {active:"concurrent", total:"numVehicles"};
   const parts = I18N[currentLanguage].countCharging.split(/(\{active\}|\{total\})/);
@@ -7227,15 +7287,38 @@ function maybeSetNumberInput(id, value, normalizeDisplay){
 let lastL3Power = 150;
 
 function populateModels(){
-  const selInventory = $("truckModelSelect");
-  
-  MODELS.forEach(m=>{
-    const o2=document.createElement("option");
-    o2.value=m.id; o2.textContent=m.name;
-    selInventory.appendChild(o2);
-  });
-  
-  selInventory.value="RTX";
+  const picker = $("truckModelSelect");
+  for(const model of MODELS){
+    const option = document.createElement("option");
+    option.value = model.id;
+    option.textContent = model.name;
+    option.dir = "ltr";
+    picker.append(option);
+  }
+  picker.value = "RTX";
+  picker.addEventListener("input", updateModelPreview);
+  picker.addEventListener("change", updateModelPreview);
+}
+
+function updateModelPreview(){
+  const picker = $("truckModelSelect");
+  const model = MODELS.find(m => m.id === picker.value);
+  const custom = model.id === "CUSTOM";
+  $("modelName").textContent = custom ? t("newTruck") : model.name;
+  $("modelSpecs").textContent = custom ? "" :
+    `${model.packKWh} kWh · ${model.vehMaxKW} kW${model.assumedMax ? "*" : ""}`;
+  $("modelSpecs").hidden = custom;
+  const describedBy = ["modelSpecs"];
+  if(model.assumedMax) describedBy.push("assumedLimit");
+  if(custom) picker.removeAttribute("aria-describedby");
+  else picker.setAttribute("aria-describedby", describedBy.join(" "));
+  $("assumedLimit").hidden = !model.assumedMax && !truckInventory.some(truck => truck.assumedMax);
+}
+
+function markChargeLimit(field, truck){
+  field.parentElement.classList.toggle("assumed", !!truck.assumedMax);
+  if(truck.assumedMax) field.setAttribute("aria-describedby","assumedLimit");
+  else field.removeAttribute("aria-describedby");
 }
 
 function addTruckToInventory(){
@@ -7248,24 +7331,16 @@ function addTruckToInventory(){
   const model = MODELS.find(m => m.id === selectedId);
   if(!model) return;
   
-  // Create a unique name for custom trucks
-  let truckName = model.name;
-  if(model.id === "CUSTOM"){
-    const customCount = truckInventory.filter(t => t.name.startsWith(I18N[currentLanguage].newTruck)).length;
-    truckName = `${t("newTruck")} ${customCount + 1}`;
-  }
-  
   const ids = new Set(truckInventory.map(t => t.id));
-  const truck = normalizeTruck({
-    id: makeTruckId(truckInventory.length),
-    name: truckName,
-    packKWh: model.packKWh,
-    vehMaxKW: model.vehMaxKW,
-    charging: true  // Default to charging
-  }, truckInventory.length, ids);
-  if(truck) truckInventory.push(truck);
-  
+  const truck = truckFromModel(model.id, true, truckInventory.length, ids);
+  if(model.id === "CUSTOM"){
+    const customCount = truckInventory.filter(vehicle => vehicle.name.startsWith(t("newTruck"))).length;
+    truck.name = `${t("newTruck")} ${customCount + 1}`;
+  }
+  truckInventory.push(truck);
   updateInventoryDisplay();
+  const list = $("inventoryTable").parentElement;
+  list.scrollTop = list.scrollHeight;
   recalc();
 }
 
@@ -7314,10 +7389,16 @@ function updateTruckProperty(id, property, value, commit = true){
   const field = row.querySelector(`[data-field="${property}"]`);
   if(property === "name"){
     truck.name = sanitizeTruckName(value);
+    field.nextElementSibling.textContent = truck.name;
     labelTruck(row, truck, index);
   } else {
     const max = property === "packKWh" ? SAFE_LIMITS.MAX_PACK_KWH : SAFE_LIMITS.MAX_VEH_MAX_KW;
     truck[property] = clampNumber(value, 0, max, DEFAULTS[property]);
+    if(property === "vehMaxKW" && truck.assumedMax && Number(value) === truck[property] && value !== ""){
+      delete truck.assumedMax;
+      markChargeLimit(field, truck);
+      updateModelPreview();
+    }
   }
   if(commit) field.value = truck[property];
   syncCounts();
@@ -7342,13 +7423,31 @@ function createTruckRow(truck, index){
   row.insertCell().append(toggle);
   for(const field of ["name","packKWh","vehMaxKW"]){
     const cell = row.insertCell();
-    const input = document.createElement("input");
+    const input = document.createElement(field === "name" ? "textarea" : "input");
     input.id = `vehicle-${index}-${field}`;
     input.dataset.field = field;
     if(field === "name"){
-      input.type = "text";
+      input.rows = 1;
       input.dir = "auto";
       input.maxLength = SAFE_LIMITS.MAX_TRUCK_NAME_LENGTH;
+      const wrapper = document.createElement("div");
+      wrapper.className = "vehicle-name";
+      const mirror = document.createElement("span");
+      mirror.setAttribute("aria-hidden","true");
+      mirror.dir = "auto";
+      mirror.textContent = truck.name;
+      wrapper.append(input, mirror);
+      cell.append(wrapper);
+      input.addEventListener("input", () => {
+        if(input.value.includes("\n")) input.value = input.value.replace(/\n/g, " ");
+        mirror.textContent = input.value;
+      });
+      input.addEventListener("keydown", event => {
+        if(event.key === "Enter" && !event.isComposing){
+          event.preventDefault();
+          input.blur();
+        }
+      });
       input.addEventListener("change", () => updateTruckProperty(truck.id, field, input.value));
     } else {
       const pack = field === "packKWh";
@@ -7365,7 +7464,13 @@ function createTruckRow(truck, index){
       watchNumber(input, commit => updateTruckProperty(truck.id, field, input.value, commit));
     }
     input.value = truck[field];
-    cell.append(input);
+    if(field === "vehMaxKW"){
+      const limit = document.createElement("div");
+      limit.className = "charge-limit";
+      limit.append(input);
+      cell.append(limit);
+      markChargeLimit(input, truck);
+    } else if(field === "packKWh") cell.append(input);
   }
   const remove = document.createElement("button");
   remove.type = "button";
@@ -7384,6 +7489,7 @@ function updateInventoryDisplay(){
   $("inventoryTable").hidden = $("inventorySummary").hidden = !truckInventory.length;
   $("inventoryEmpty").hidden = !!truckInventory.length;
   $("fleetHint").textContent = t(truckInventory.length ? "fleetHint" : "selectTruckModelLabel");
+  updateModelPreview();
   syncCounts();
   renderWarnings();
 }
@@ -7810,9 +7916,13 @@ function generateReportWorksheetXML(generatedAt = new Date()){
     [2, t("reportMaxChargeKw"), 4],
     [3, t("reportChargingNow"), 4]
   ]});
-  data.fleet.forEach(row => {
-    rows.push({cells:row.map((value, index) => [index, value, 5])});
+  data.fleet.forEach((row, index) => {
+    const cells = row.map((value, col) => [col, value, 5]);
+    if(truckInventory[index]?.assumedMax) cells[0][1] += " *";
+    // Leave room in the wrapped name cell for the variant and year.
+    rows.push({cells, height: 18 * Math.ceil(cells[0][1].length / 28)});
   });
+  if(truckInventory.some(truck => truck.assumedMax)) addText("* " + t("assumedLimit"));
   addSpacer();
   addSection(t("reportBreakdown"));
   data.breakdown.forEach(addQuantity);
@@ -7839,7 +7949,8 @@ function generateReportWorksheetXML(generatedAt = new Date()){
 
   const sheetRows = rows.map((row, index) => {
     const rowNumber = index + 1;
-    return `<row r="${rowNumber}">${row.cells.map(([col, value, style]) => xlsxCell(rowNumber, col, value, style)).join("")}</row>`;
+    const height = row.height > 18 ? ` ht="${row.height}" customHeight="1"` : "";
+    return `<row r="${rowNumber}"${height}>${row.cells.map(([col, value, style]) => xlsxCell(rowNumber, col, value, style)).join("")}</row>`;
   }).join("");
   const mergeXML = merges.length ? `<mergeCells count="${merges.length}">${merges.map(ref => `<mergeCell ref="${ref}"/>`).join("")}</mergeCells>` : "";
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -8089,7 +8200,7 @@ function generateReportHTML(){
     <tr>
       <td>${escapeHTML(truck.name)}</td>
       <td class="num">${escapeHTML(fmt(truck.packKWh,0))}</td>
-      <td class="num">${escapeHTML(inputNumber(truck.vehMaxKW,0))}</td>
+      <td class="num">${escapeHTML(inputNumber(truck.vehMaxKW,0))}${truck.assumedMax ? " *" : ""}</td>
       <td>${escapeHTML(truck.charging ? t("reportYes") : t("reportNo"))}</td>
     </tr>`).join("") : `<tr><td colspan="4">${escapeHTML(t("reportNoTrucks"))}</td></tr>`;
   const assumptions = reportRows([
@@ -8140,8 +8251,11 @@ function generateReportHTML(){
   @media screen and (max-width:640px){main{padding:14px;font-size:14px} h1{font-size:21px} table{table-layout:fixed} th,td{padding:6px 4px} button{min-height:44px}}
   @media print{
     body{background:white;font-size:10.5pt;line-height:1.35}
-    th,td{padding:5px 8px}
-    h2{margin:16px 0 7px;break-after:avoid}
+    header{margin-bottom:12px;padding-bottom:9px}
+    th,td{padding:3px 7px}
+    table,.summary,.note,.smoke-note{margin-block:6px 9px}
+    .summary,.note,.smoke-note{padding:8px 11px}
+    h2{margin:12px 0 6px;break-after:avoid}
     .caution{break-inside:avoid} main{padding:0}.actions{display:none} table,.summary,.note{box-shadow:none} a{color:#000}}
 </style>
 <script>
@@ -8180,7 +8294,9 @@ function downloadReportExcel(){
     <p class="smoke-note"><strong>${escapeHTML(smokeLabel())}</strong> ${escapeHTML(t("smokeNote"))}</p>
   </section>
   <section><h2>${escapeHTML(t("reportInputAssumptions"))}</h2><table>${assumptions}</table></section>
-  <section><h2>${escapeHTML(t("fleetTitle"))}</h2><table><thead><tr><th>${escapeHTML(t("reportTruckName"))}</th><th>${escapeHTML(t("reportBatteryKwh"))}</th><th>${escapeHTML(t("reportMaxChargeKw"))}</th><th>${escapeHTML(t("reportChargingNow"))}</th></tr></thead><tbody>${fleetRows}</tbody></table></section>
+  <section><h2>${escapeHTML(t("fleetTitle"))}</h2><table><thead><tr><th>${escapeHTML(t("reportTruckName"))}</th><th>${escapeHTML(t("reportBatteryKwh"))}</th><th>${escapeHTML(t("reportMaxChargeKw"))}</th><th>${escapeHTML(t("reportChargingNow"))}</th></tr></thead><tbody>${fleetRows}</tbody></table>
+    ${truckInventory.some(truck => truck.assumedMax) ? "<p>* " + escapeHTML(t("assumedLimit")) + "</p>" : ""}
+  </section>
   <section><h2>${escapeHTML(t("reportBreakdown"))}</h2><table>${reportRows([[t("resultCabinetHeat"), `${fmt(R.cabinetKW,2)} kW`],[t("resultVehicleHeat"), `${fmt(R.vehicleKW,2)} kW`]])}</table></section>
   <section><h2>${escapeHTML(t("calculationMethodTitle"))}</h2><div class="formula-ltr" dir="ltr">${methodHTML()}</div><div class="method-key">${methodKeyHTML()}</div><p>${escapeHTML(t("firstTermNote"))} · ${escapeHTML(t("equationNote"))}</p></section>
   <section><h2>${escapeHTML(t("populatedEquationTitle"))}</h2><pre class="formula-ltr" dir="ltr">${escapeHTML(equation)}</pre></section>

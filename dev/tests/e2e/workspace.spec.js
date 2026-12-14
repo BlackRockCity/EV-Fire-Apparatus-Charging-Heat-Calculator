@@ -18,7 +18,7 @@ async function toggleInPlace(page, checkbox, expectedCounts, verify) {
   const position = () => checkbox.evaluate(input => ({
     scroll: window.scrollY,
     top: input.getBoundingClientRect().top,
-    names: Array.from(document.querySelectorAll('#inventoryBody input[type="text"]'), field => field.value)
+    names: Array.from(document.querySelectorAll('#inventoryBody [data-field="name"]'), field => field.value)
   }));
   const start = await position();
   for (const count of expectedCounts) {
@@ -292,4 +292,57 @@ test("a shared phone estimate links directly to changed assumptions with reduced
   await page.locator("#toResults").press("Enter");
   await expect(page.locator("#results")).toBeFocused();
   await expect(page.locator("#cabKW")).toBeInViewport();
+});
+
+test("the two PANTHER connections change the limit while counting one truck", async ({ page }) => {
+  await page.goto("/index.html");
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.fill("#chargePower", "300");
+  for (const [id, limit, heat] of [["PANTHER_1", 150, "19.50"], ["PANTHER_2", 300, "39.00"]]) {
+    await page.selectOption("#truckModelSelect", id);
+    await expect(page.locator("#modelSpecs")).toHaveText(`256 kWh · ${limit} kW`);
+    await page.locator("#addTruck").press("Enter");
+    const row = page.locator("#inventoryBody tr");
+    await expect(row).toHaveCount(1);
+    await expect(row.getByRole("textbox")).toHaveValue(/PANTHER.*\(2026\)$/);
+    await expect(page.locator("#totalKW")).toHaveText(heat);
+    await expect(page.locator("#invTotalCapacity")).toHaveText("256");
+    await expect(row.locator("[data-field=vehMaxKW]")).toHaveValue(String(limit));
+    expect(await row.getByRole("textbox").evaluate(field =>
+      field.scrollHeight <= field.clientHeight + 1 && field.scrollWidth <= field.clientWidth + 1
+    )).toBe(true);
+    await row.getByRole("button").click();
+  }
+});
+
+test("year labels and assumed limits follow the selected truck through edits, links and language changes", async ({ page }) => {
+  await page.goto("/index.html");
+  const picker = page.locator("#truckModelSelect");
+  await picker.selectOption("VOL_2025");
+  await expect(picker).toHaveAccessibleDescription(/246 kWh.*150 kW.*Assumed charge limit/);
+  await page.click("#addTruck");
+  await picker.selectOption("VOL");
+  await page.click("#addTruck");
+  await expect(page.locator("#invTotalCapacity")).toHaveText("401");
+  await expect(page.locator("#totalKW")).toHaveText("39.00");
+  await page.goto(await page.evaluate(() => location.href));
+  const rows = page.locator("#inventoryBody tr");
+  await expect(rows.nth(0).getByRole("textbox")).toHaveValue("Pierce Volterra (2025)");
+  await expect(rows.nth(1).getByRole("textbox")).toHaveValue("Pierce Volterra (2021)");
+  await expect(page.locator(".charge-limit.assumed")).toHaveCount(2);
+  await page.selectOption("#languageSelect","fr");
+  await expect(page.locator("#assumedLimit")).toContainText("Limite de charge");
+  await rows.nth(0).getByRole("textbox").fill("Engine 25");
+  await rows.nth(0).getByRole("textbox").press("Enter");
+  await expect(rows.nth(0).getByRole("checkbox")).toHaveAccessibleName(/Engine 25/);
+  await expect(rows.nth(0).locator("[data-field=vehMaxKW]")).toHaveAccessibleDescription(/Limite de charge/);
+  await rows.nth(0).locator("[data-field=vehMaxKW]").fill("80");
+  await expect(page.locator("#totalKW")).toHaveText("29.90");
+  await expect(rows.nth(0).locator(".charge-limit.assumed")).toHaveCount(0);
+  await expect(rows.nth(1).locator(".charge-limit.assumed")).toHaveCount(1);
+  await page.reload();
+  await expect(rows.nth(0).locator("[data-field=vehMaxKW]")).toHaveValue("80");
+  await expect(rows.nth(0).locator(".charge-limit.assumed")).toHaveCount(0);
+  await rows.nth(1).getByRole("button").click();
+  await expect(page.locator("#assumedLimit")).toBeHidden();
 });

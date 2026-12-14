@@ -25,14 +25,14 @@ Built-in presets replace the current scenario, and all preset values can be edit
 
 ### Built-in Vehicle Presets
 
-The calculator includes built-in presets for several electric fire apparatus examples. These presets are intended as starting points for planning and comparison. After loading a preset, you can edit the truck name, battery size, requested charging power, and charging status to match your actual fleet or project assumptions.
+**Fleet Inventory** offers [12 dated configurations with specifications and sources](apparatus-review.md) and a **Custom** option. Choose the year and configuration for your vehicle, then select **Add vehicle**. All names, capacities and limits remain editable.
 
-- **Rosenbauer RTX:** 132 kWh battery, about 150 kW maximum charging power
-- **Pierce Volterra** uses a 155 kWh battery and a 150 kW maximum in the built-in example. Verify the configuration against the actual vehicle.
-- **E-ONE Vector** uses 327 kWh and 200 kW in the example. Check the charging socket rating for your truck. [One documented build accepts 150 kW](apparatus-review.md#existing-examples-to-review).
-- **Custom:** user-defined battery size, charging power, and description
+- **Pierce Volterra (2021)** has a 155 kWh pack. **Pierce Volterra (2025)** has 246 kWh. Both start with a 150 kW planning assumption.
+- **Rosenbauer** options include the RTX, Berlin and EVIE RTs, Volvo FE and MAN eTGM aerial ladders, and single- or dual-connection PANTHER configurations. Enter one row per PANTHER and set requested power to the combined supply for that truck.
+- **E-ONE Vector (2023)** uses a 150 kW charging limit. Existing shared links and saved cases retain their original values, including any earlier 200 kW assumption.
+- **Emergency One EVO 1 (2020)** and **EVO Mark II (2022)** use 280 and 315 kWh respectively, both with 150 kW rapid charging.
 
-See the [international apparatus review](apparatus-review.md) for additional configurations and sources.
+An asterisk marks an assumed maximum. Verify the limit for both Volterra builds and the Volvo FE ladder. Editing the limit replaces that assumption. Years identify the documented builds or introductions and may differ from the vehicle registration year.
 
 ### Saved Scenarios
 

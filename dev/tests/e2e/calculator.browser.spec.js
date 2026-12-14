@@ -778,7 +778,7 @@ test("truck names render as text and do not execute script injection", async ({ 
   await expect.poll(() => page.evaluate(() => window.__xss === true)).toBe(false);
   await expect(page.locator("#inventoryBody img")).toHaveCount(0);
   await expect(page.locator("#inventoryBody script")).toHaveCount(0);
-  await expect(page.locator("#inventoryBody input[type='text']")).toHaveValue(payload);
+  await expect(page.locator("#inventoryBody").getByRole("textbox")).toHaveValue(payload);
   await expectNoUnsafeVisibleOutput(page);
 });
 

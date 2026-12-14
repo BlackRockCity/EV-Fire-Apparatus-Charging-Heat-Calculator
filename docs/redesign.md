@@ -48,7 +48,7 @@ Apple’s [HIG](https://developer.apple.com/design/human-interface-guidelines/) 
 
 ## What was verified
 
-The static file ran directly and through Vite in Chromium. The baseline at 2fb3a3c passed 47 Vitest and 32 Playwright tests. The revision passed 49 and 44 respectively. The original calculations, defaults, limits, unit ordering, saved schema and URL keys are retained.
+The static file ran directly and through Vite in Chromium. The baseline at 2fb3a3c passed 47 Vitest and 32 Playwright tests. The redesign passed 49 and 44 respectively. After adding the [dated vehicle configurations](apparatus-review.md), the totals reached 51 and 46. The original calculations, defaults, limits, unit ordering, saved schema and URL keys are retained.
 
 | Case | Cabinet kW | Vehicle kW | Total kW | BTU/h |
 |---|---:|---:|---:|---:|
