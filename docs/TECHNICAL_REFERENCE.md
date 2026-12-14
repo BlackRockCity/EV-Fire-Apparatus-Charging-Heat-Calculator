@@ -6,24 +6,23 @@ This document collects the equations, assumptions, limits, conversions, and appa
 
 ## How it Calculates
 
-**Per-vehicle heat to bay (kW)**
+**Applied charging power**
 
-$$
-Q_{\text{veh}} =
-P \Big[
-(1-\eta_{\text{charger}})_{\text{(if cabinet in bay)}} +
-(1-\eta_{\text{vehicle}})\, f_{\text{BTMS→room}}
-\Big]
-$$
+For each checked truck $i$, the model uses $P_i = \min(P_{\rm requested}, P_{\max,i})$. Battery capacity contributes to the inventory total and does not enter this instantaneous heat calculation.
 
-**Total heat (kW)**
+**Total heat to the bay**
 
 $$
 Q_{\text{total}} =
-Q_{\text{veh}} \times N_{\text{simultaneous}}
-\times f_{\text{diversity}}
-\times (1 + \text{safety\%})
+\left(\sum_{i\in\text{charging}}P_i\right)
+\left[ I_{\text{in bay}}(1-\eta_{\text{charger}})
++ (1-\eta_{\text{vehicle}}) f_{\text{BTMS→room}} \right]
+d (1+s)
 $$
+
+The cabinet indicator is one for a cabinet inside the bay and zero otherwise. $d$ is diversity. $s$ is the safety percentage divided by 100. The two source amounts include these factors and use the same vehicle caps as the total. Each displayed amount is rounded independently.
+
+The per-vehicle reference uses requested power with the same losses, before the truck-specific cap, diversity and safety factor. Multiplying that reference by the number charging only works when all vehicles accept the full request and the combined adjustment is one.
 
 **Conversions**
 
@@ -75,9 +74,11 @@ For SI display, the app converts bay area, airflow, load intensity, and ΔT to m
 The calculator includes built-in presets for several electric fire apparatus examples. These presets are intended as starting points for planning and comparison. After loading a preset, you can edit the truck name, battery size, requested charging power, and charging status to match your actual fleet or project assumptions.
 
 - **Rosenbauer RTX:** 132 kWh battery, about 150 kW maximum charging power
-- **Pierce Volterra:** 246 kWh battery, about 150 kW maximum charging power
-- **E-ONE Vector:** 327 kWh battery, about 200 kW maximum charging power
+- **Pierce Volterra** uses a 155 kWh battery and a 150 kW maximum in the built-in example. Verify the configuration against the actual vehicle.
+- **E-ONE Vector** uses 327 kWh and 200 kW in the example. Check the charging socket rating for your truck. [One documented build accepts 150 kW](apparatus-review.md#existing-examples-to-review).
 - **Custom:** user-defined battery size, charging power, and description
+
+See the [international apparatus review](apparatus-review.md) for additional configurations and sources.
 
 ## Unit Conversions
 

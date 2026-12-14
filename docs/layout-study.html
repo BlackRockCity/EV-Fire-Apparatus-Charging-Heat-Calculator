@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bay heat • layout study</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 system-ui;color:#263847;background:#f5f5f2;margin:2rem auto;width:min(96%,1050px)}h1{font-size:20px}h2{margin:.25em 0;font-size:17px}section,aside,header{background:white;padding:1em;min-width:0}main{display:grid;grid-template-columns:1.35fr 1fr;gap:12px}header{grid-column:1/-1;border-bottom:1px solid #ccc}aside{background:#e4ebee}b{font-size:1.6em}small{font-size:14px}p{margin:0;padding:.55em 0;border-bottom:1px solid #ccd2d4}strong{float:right}article{border:1px solid #c4cdd2;margin-bottom:2em}summary{font-weight:600;margin-top:.8em}button{padding:.4em .75em}input{accent-color:#174660}figure{border:2px dashed #8095a3;margin:8px 0;padding:12px;text-align:center}.phone{display:none}
+@media(max-width:680px){main{display:block}.phone{display:block;background:#263847;color:white;padding:.65em}.op{display:block;float:none}body{font-size:14px}b{font-size:1.3em}}
+</style>
+<h1>A · Parameters first</h1>
+<article>
+<header>EV Fire Apparatus Charging Heat Calculator <strong class="op">EN &nbsp;  I-P</strong></header>
+<main><section>
+<h2>Charging scenario</h2><p>Level 3 DC · 150 kW requested per vehicle</p><p>Cabinets inside · Bay 5,000 ft²</p><p>95% charger · 92% vehicle · 100% BTMS to bay</p><p>Diversity 1 · Safety 0% · ΔT 10°F</p>
+<h2>Mixed fleet &nbsp;  <small>2 of 3 charging</small></h2>
+<p>Rosenbauer RTX &nbsp; 132 kWh · 150 kW <strong>☑</strong></p><p>Pierce Volterra &nbsp; 155 kWh · 150 kW <strong>☑</strong></p><p>E-ONE Vector &nbsp; 327 kWh · 200 kW <strong>☐</strong></p>
+<p>+ Add vehicle &nbsp;  Save &nbsp;  Apply preset</p></section>
+<aside>Total heat to bay<br><b>133,068 BTU/h</b> &nbsp; 39.00 kW
+<p>11.09 tons · 7.80 W/ft²</p><p>12,321 CFM · 19.50 kW per vehicle</p>
+<h2>Sources</h2><p>Cabinet <strong>15.00 kW</strong></p><p>Vehicle <strong>24.00 kW</strong></p><p>▸ Method and populated equation</p>Open report</aside></main></article>
+<h1>B · Select the charging fleet</h1>
+<article><header>EV Fire Apparatus Charging Heat Calculator <strong class="op">EN &nbsp;  I-P</strong></header>
+<div class="phone">Heat to bay &nbsp; 133,068 BTU/h &nbsp; 39.00 kW &nbsp; ↓</div>
+<main><section>
+<h2>Fleet &nbsp;  <small>2 of 3 charging</small><strong>Scenarios⌄</strong></h2>
+<p>☑ &nbsp; Rosenbauer RTX &nbsp; 132 kWh · 150 kW</p><p>☑ &nbsp; Pierce Volterra &nbsp; 155 kWh · 150 kW</p><p>☐ &nbsp; E-ONE Vector &nbsp; 327 kWh · 200 kW</p>
+<p>Choose model ⌄ &nbsp;  + Add vehicle</p>
+<h2>Charging setup</h2><p>Level 3 DC · 150 kW requested per vehicle</p><p>Cabinets inside · Bay 5,000 ft²</p>
+<p>▸ Charging assumptions<br><small>95% charger · 92% vehicle · 100% BTMS<br>Diversity 1 · Safety 0%</small></p>
+</section>
+<aside>Total heat to bay<br><b>133,068 BTU/h</b> &nbsp; 39.00 kW
+<figure>↑ &nbsp;  &nbsp;  &nbsp;  ↑<br>Cabinet ─── Fire truck</figure>
+<p>Cabinet <strong>15.00 kW</strong></p><p>Vehicle <strong>24.00 kW</strong></p>
+<p>11.09 tons · 7.80 W/ft²</p><p>19.50 kW per vehicle at 150 kW</p><p>ΔT [10] °F → 12,321 CFM</p>
+<p>▸ Method and populated equation</p>Copy link &nbsp;  &nbsp;  Open report</aside></main></article>
+</html>

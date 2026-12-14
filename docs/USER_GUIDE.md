@@ -10,13 +10,12 @@ Use the hosted app:
 
 Or open [`../index.html`](../index.html) directly in a modern browser.
 
-1. Pick a language.
-2. Pick units: `Imperial / I-P` or `Metric / SI`.
-3. Add trucks to the fleet inventory.
-4. Select which trucks are charging now.
-5. Adjust bay area, charge power, efficiencies, BTMS, diversity, and safety factor.
-6. Review the results and populated equation.
-7. Open the HTML report or copy the share URL.
+1. Set **Language** and **Units** if needed.
+2. Choose a model and select **Add vehicle**, or load the mixed-fleet example. New vehicles start checked.
+3. Check the vehicles that charge together. Edit names, battery capacity and maximum charge power in place.
+4. Set the charging type, requested power per vehicle, cabinet location and bay area. Open **Charging assumptions** to adjust the loss and operating factors.
+5. Read **Total heat to bay** and its two sources. Set the temperature rise beside estimated airflow. Expand **Calculation Method** or **Populated Equation** to check the numbers.
+6. Use **Scenarios** to save or load, **Copy link** to share, or **Open Report** to print or export.
 
 No `npm` install is required for normal calculator use.
 
@@ -29,9 +28,11 @@ Built-in presets replace the current scenario, and all preset values can be edit
 The calculator includes built-in presets for several electric fire apparatus examples. These presets are intended as starting points for planning and comparison. After loading a preset, you can edit the truck name, battery size, requested charging power, and charging status to match your actual fleet or project assumptions.
 
 - **Rosenbauer RTX:** 132 kWh battery, about 150 kW maximum charging power
-- **Pierce Volterra:** 246 kWh battery, about 150 kW maximum charging power
-- **E-ONE Vector:** 327 kWh battery, about 200 kW maximum charging power
+- **Pierce Volterra** uses a 155 kWh battery and a 150 kW maximum in the built-in example. Verify the configuration against the actual vehicle.
+- **E-ONE Vector** uses 327 kWh and 200 kW in the example. Check the charging socket rating for your truck. [One documented build accepts 150 kW](apparatus-review.md#existing-examples-to-review).
 - **Custom:** user-defined battery size, charging power, and description
+
+See the [international apparatus review](apparatus-review.md) for additional configurations and sources.
 
 ### Saved Scenarios
 
@@ -41,7 +42,7 @@ Saved scenario names are sanitized, and saved scenario data is normalized throug
 
 ## Share URLs
 
-The app writes scenario state to the URL query string so scenarios can be shared. Current URLs include `units=ip` or `units=si`. Older URLs without a `units` parameter still load and default according to the current language/unit rules.
+The app writes scenario state, including vehicle names, to the URL query string. **Copy link** offers a selectable URL if clipboard access fails. A recipient can follow **Changed** beside the estimate to review settings that differ from defaults. For a link others can open, use a hosted copy of the calculator. Current URLs include `units=ip` or `units=si`. Older URLs without a `units` parameter still load and default according to the current language/unit rules.
 
 ## Reports
 
@@ -72,7 +73,7 @@ Fresh defaults and an example truck setup:
 - Charger cabinet: in bay
 - Ventilation delta T: `10°F` / about `5.6°C`
 
-In I-P mode, the headline emphasizes BTU/h and the secondary cards show W/ft² and CFM. In SI mode, the headline emphasizes kW and the secondary cards show W/m² and m³/h, with BTU/h and refrigeration tons retained as references.
+The default in-bay charger and one RTX produce **66,534 BTU/h (19.50 kW)**. The requested 150 kW is electrical charging power. Moving the cabinet outside the bay removes 7.50 kW of cabinet heat and leaves 12.00 kW from the vehicle. On narrow screens, **View breakdown** jumps to these contributions.
 
 ## Languages
 
@@ -128,7 +129,7 @@ Supported languages:
 
 The language selector controls UI and report text. The units selector controls engineering units. They are separate because bilingual users may work in different engineering systems.
 
-Arabic, Urdu, and Persian/Farsi intentionally use RTL layout mirroring. Formula, calculation method, unit-conversion, and populated equation blocks remain LTR for engineering readability.
+Arabic, Urdu, Hebrew and Persian/Farsi use right-to-left layouts. Formula, calculation method, unit-conversion, and populated equation blocks remain LTR for engineering readability.
 
 ## Units
 

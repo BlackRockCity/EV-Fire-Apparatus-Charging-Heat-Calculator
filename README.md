@@ -16,6 +16,10 @@ The calculator runs from the static [`index.html`](index.html) file and supports
 
 ###### Use the calculator: https://blackrockcity.github.io/EV-Fire-Apparatus-Charging-Heat-Calculator
 
+[Mobile view, calculation method, and printable report](#screenshots) · [Design and verification notes](docs/redesign.md)
+
+![Desktop calculator with two of three trucks charging and an estimated bay heat load of 133,068 BTU/h (39.00 kW)](./docs/screenshots/redesign/after-full.png)
+
 ---
 
 ###### ☕ https://buymeacoffee.com/blackrockcity
@@ -50,8 +54,7 @@ Choose the guide that matches what you need:
 - Per-vehicle and total heat breakdown.
 - Results shown as kW, BTU/h, refrigeration tons, load intensity, and ventilation airflow.
 - Ventilation airflow estimate based on the selected temperature rise.
-- Calculation method and populated equation shown directly in the app and report.
-- Polished math panel rendered with KaTeX.
+- Expandable formulas, unit conversions, and a populated equation that work offline. The report includes the calculation method and populated equation.
 
 ### Units and Localization
 
@@ -90,27 +93,30 @@ Use the hosted app:
 
 Or open [`index.html`](index.html) directly in a modern browser.
 
-1. Pick a language.
-2. Pick units: `Imperial / I-P` or `Metric / SI`.
-3. Add trucks to the fleet inventory.
-4. Select which trucks are charging now.
-5. Adjust bay area, charge power, efficiencies, BTMS, diversity, and safety factor.
-6. Review the results and populated equation.
-7. Open the HTML report or copy the share URL.
+1. Set **Language** and **Units** if needed.
+2. Choose a model and select **Add vehicle**, or load the mixed-fleet example. New vehicles start checked.
+3. Check the vehicles that charge together. Edit names, battery capacity and maximum charge power in place.
+4. Set the charging type, requested power per vehicle, cabinet location and bay area. Open **Charging assumptions** to adjust the loss and operating factors.
+5. Read **Total heat to bay** and its two sources. Set the temperature rise beside estimated airflow. Expand **Calculation Method** or **Populated Equation** to check the numbers.
+6. Use **Scenarios** to save or load, **Copy link** to share, or **Open Report** to print or export.
 
 No `npm` install is required for normal calculator use.
 
 For detailed operating instructions, see the [User Guide](docs/USER_GUIDE.md).
 
-## Screenshot
+## Screenshots
 
-### Calculator App
+In this example, two trucks charge at 150 kW each. The charger cabinets contribute 15 kW of heat and the trucks contribute 24 kW, for a total of **39.00 kW (133,068 BTU/h)**.
 
-![EV fire apparatus charging heat calculator app screenshot](./docs/screenshots/App_Screenshot_v19.png)
+| Mobile fleet selection | Airflow and calculation method |
+| --- | --- |
+| ![Phone view showing two charging trucks and one reserve](./docs/screenshots/redesign/after-phone.png) | ![Wildfire smoke note above the airflow estimate and formula with named variables](./docs/screenshots/redesign/calculation-method.png) |
+
+[Full phone layout](docs/screenshots/redesign/after-phone-full.png) · [Tablet layout](docs/screenshots/redesign/after-tablet.png) · [Before and after](docs/comparison.html)
 
 ### Printable Report
 
-![EV fire apparatus charging heat calculator report screenshot](./docs/screenshots/Report_Screenshot_v19.png)
+![Mixed-fleet scenario report](./docs/screenshots/redesign/after-report.png)
 
 ## Version History
 

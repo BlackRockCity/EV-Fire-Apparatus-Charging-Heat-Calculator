@@ -96,6 +96,24 @@ async function addDefaultTruck(page) {
   await page.locator("#addTruck").click();
 }
 
+async function expectLocalizedWorkspace(page, lang) {
+  const labels = {
+    "#setupTitle": "chargingSetup",
+    "#resultTitle": "totalHeatKicker",
+    "#results h3": "sourceHeat",
+    "#fleetTitle": "fleetTitle",
+    "#fleetHint": (await page.locator("#inventoryTable").isVisible()) ? "fleetHint" : "selectTruckModelLabel",
+    "#share": "copyLink"
+  };
+  const translations = await page.evaluate(({ labels, lang }) => Object.entries(labels).map(([selector, key]) =>
+    [selector, window.I18N[lang][key], window.I18N.en[key]]
+  ), { labels, lang });
+  for (const [selector, translated, english] of translations) {
+    expect(translated, `${lang} ${selector}`).not.toBe(english);
+    await expect(page.locator(selector), lang).toHaveText(translated);
+  }
+}
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.removeItem("evHeatCalc.units");
@@ -147,7 +165,7 @@ test("2 MW vehicle max charge is accepted and values above it clamp", async ({ p
   await page.locator("#chargePower").fill("1000");
   await page.locator("#chargePower").dispatchEvent("input");
 
-  const maxChargeInput = page.locator("#inventoryBody tr input[type='number']").nth(1);
+  const maxChargeInput = page.locator("#inventoryBody input[data-field='vehMaxKW']");
   await maxChargeInput.fill("2000");
   await maxChargeInput.dispatchEvent("change");
   await expect(maxChargeInput).toHaveValue("2000");
@@ -183,6 +201,7 @@ test("stale clamp warning clears after entering a valid value", async ({ page })
 
 test("efficiency below minimum normalizes to 80", async ({ page }) => {
   await addDefaultTruck(page);
+  await page.locator("#assumptions > summary").click();
   await page.locator("#etaCharger").fill("70");
   await page.locator("#etaCharger").dispatchEvent("change");
   await page.locator("#etaVehicle").fill("70");
@@ -194,6 +213,9 @@ test("efficiency below minimum normalizes to 80", async ({ page }) => {
 });
 
 test("compact computed vehicle counts update without secondary note text", async ({ page }) => {
+  await expect(page.locator("#fleetCount")).toBeVisible();
+  await expect(page.locator("#fleetHint")).toBeVisible();
+  await expect(page.locator("#fleetCount input")).toHaveCount(0);
   await expect(page.locator("#numVehicles")).toHaveClass(/computed-value/);
   await expect(page.locator("#numVehicles")).toHaveClass(/readonly-metric/);
   await expect(page.locator("#concurrent")).toHaveClass(/computed-value/);
@@ -209,6 +231,7 @@ test("compact computed vehicle counts update without secondary note text", async
   await page.locator("#inventoryBody input[type='checkbox']").nth(1).uncheck();
   await expect(page.locator("#numVehicles")).toHaveText("2");
   await expect(page.locator("#concurrent")).toHaveText("1");
+  await expect(page.locator("#fleetCount")).toHaveText("1 of 2 charging");
 
   await page.locator("#inventoryBody .btn-icon").first().click();
   await expect(page.locator("#numVehicles")).toHaveText("1");
@@ -220,27 +243,48 @@ test("inventory remove control is the compact trashcan button", async ({ page })
   await addDefaultTruck(page);
   const removeButton = page.locator("#inventoryBody .btn-icon");
 
-  await expect(removeButton).toHaveText("🗑️");
-  await expect(removeButton).toHaveAttribute("aria-label", "Remove truck");
+  await expect(removeButton.locator("svg")).toBeVisible();
+  await expect(removeButton).toHaveAccessibleName(/Remove truck/);
+  await expect(removeButton).toHaveAccessibleName(/Rosenbauer RTX/);
   await expect(removeButton).toHaveAttribute("title", "Remove truck");
 });
 
-test("scenario help tags are visible and expose tooltip text", async ({ page }) => {
-  const helpTags = page.locator(".tooltip");
+test("field help opens by keyboard, explains limits and closes on Escape", async ({ page }) => {
+  await addDefaultTruck(page);
+  await page.locator("#assumptions > summary").click();
+  await expect(page.locator("button.help[data-tip]")).toHaveCount(10);
 
-  await expect(helpTags).toHaveCount(12);
-  await expect(helpTags.filter({ hasText: "help" }).first()).toBeVisible();
-  await expect(page.locator("label", { hasText: "Per-vehicle charge power" }).locator(".tooltip-text")).toContainText("0–2,000 kW");
-  await expect(page.locator(".computed-field-label", { hasText: "Vehicles total" }).locator(".tooltip-text")).toContainText("greyed out");
-  await expect(page.locator("label", { hasText: "Charger efficiency" }).locator(".tooltip-text")).toContainText("80–99.9%");
+  for (const [key, label, snippet] of [
+    ["chargingNowTooltip", "chargingNowHeader", "simultaneous charging heat load"],
+    ["chargePowerTooltip", "requestedPower", "0–2,000 kW"],
+    ["etaChargerTooltip", "assumptionChargerEfficiency", "80–99.9%"],
+    ["deltaTIpTooltip", "temperatureRise", "1–100°F"]
+  ]) {
+    const button = page.locator(`button.help[data-tip="${key}"]`);
+    await expect(button).toBeVisible();
+    await expect(button).toHaveAccessibleName(await page.evaluate(label => window.I18N.en[label], label));
+    const text = page.locator(`.tooltip-text[id="${await button.getAttribute("aria-controls")}"]`);
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await expect(text).toBeHidden();
+    await button.press("Enter");
+    await expect(button).toHaveAttribute("aria-expanded", "true");
+    await expect(text).toBeVisible();
+    await expect(text).toContainText(snippet);
+    await page.keyboard.press("Escape");
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await expect(text).toBeHidden();
+    await expect(button).toBeFocused();
+  }
 });
 
 test("built-in preset updates visible scenario and results", async ({ page }) => {
+  await page.locator("#scenarios > summary").click();
   await page.locator("#scenarioSelect").selectOption("preset:mixed-all-charging");
   await page.locator("#applyScenario").click();
+  await expect(page.locator("#scenarioSelect")).toBeHidden();
 
-  await expect(page.locator("#invTotalTrucks")).toHaveText("3");
-  await expect(page.locator("#invChargingCount")).toHaveText("3");
+  await expect(page.locator("#numVehicles")).toHaveText("3");
+  await expect(page.locator("#concurrent")).toHaveText("3");
   await expect(page.locator("#baySf")).toHaveValue("5000");
   await expect(page.locator("#scenarioSummary")).toContainText("3 of 3 trucks charging");
   await expectNoUnsafeVisibleOutput(page);
@@ -248,19 +292,28 @@ test("built-in preset updates visible scenario and results", async ({ page }) =>
 
 test("saved scenario can be saved, applied, and deleted", async ({ page }) => {
   await addDefaultTruck(page);
+  const summary = page.locator("#scenarios > summary");
+  await summary.click();
   await page.locator("#scenarioName").fill("Browser saved scenario");
   await page.locator("#saveScenario").click();
+  await expect(page.locator("#scenarioName")).toBeHidden();
 
+  await page.locator("#reset").click();
+  await expect(page.locator("#numVehicles")).toHaveText("0");
+  await summary.click();
   await expect(page.locator("#scenarioSelect optgroup[label='Saved scenarios'] option")).toHaveCount(1);
   await expect(page.locator("#scenarioApplyCard")).toBeVisible();
   await expect(page.locator("#scenarioSaveCard")).toBeVisible();
   await expect(page.locator("#scenarioName")).toHaveAttribute("placeholder", "Name this scenario…");
-  await expect(page.locator("#deleteScenario")).toHaveText("🗑️");
-  await page.locator("#reset").click();
-  await page.locator("#scenarioSelect").selectOption(/^saved:/);
+  await expect(page.locator("#deleteScenario svg")).toBeVisible();
+  await expect(page.locator("#deleteScenario")).toHaveAccessibleName("Delete the currently selected saved scenario.");
+  await page.locator("#scenarioSelect").selectOption({ label: "Browser saved scenario" });
+  await expect(page.locator("#scenarioSelect")).toHaveValue(/^saved:/);
   await page.locator("#applyScenario").click();
-  await expect(page.locator("#invTotalTrucks")).toHaveText("1");
+  await expect(page.locator("#scenarioSelect")).toBeHidden();
+  await expect(page.locator("#numVehicles")).toHaveText("1");
 
+  await summary.click();
   page.once("dialog", async dialog => {
     expect(dialog.message()).toBe("Delete this saved scenario? This cannot be undone.");
     await dialog.dismiss();
@@ -286,16 +339,17 @@ test("language selector localizes controls while Arabic keeps formulas LTR", asy
   await expect(page.locator("#applyScenario")).toHaveText("Anwenden");
   await expect(page.locator("#saveScenario")).toHaveText("Aktuelles Szenario speichern");
   await expect(page.locator("#reset")).toHaveText("Standardwerte zurücksetzen");
-  await expect(page.locator("#share")).toHaveText("Teilbare URL kopieren");
+  await expectLocalizedWorkspace(page, "de");
+  await expect(page.locator("#share")).toHaveText("Link kopieren");
   await expect(page.locator("#openReport")).toHaveText("Bericht öffnen");
   await expect(page.locator("#scenarioName")).toHaveAttribute("placeholder", "Dieses Szenario benennen…");
   await expect(page.locator("#chargeType option[value='L3']")).toHaveText("Level 3 (DC-Schnellladen)");
-  await expect(page.locator(".right-column .card.out h2")).toHaveText("Ergebnisse");
+  await expect(page.locator("#resultTitle")).toHaveText("Gesamtwärme in die Halle");
   await expect(page.locator("#scenarioSummary")).toContainText("Fahrzeugen");
 
   await page.locator("#languageSelect").selectOption("ar");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.locator(".formula-math").first()).toHaveCSS("direction", "ltr");
+  await expect(page.locator("#method .formula-math")).toHaveCSS("direction", "ltr");
   await expect(page.locator("#populatedEquation")).toHaveCSS("direction", "ltr");
   await expectNoUnsafeVisibleOutput(page);
 });
@@ -308,14 +362,11 @@ test("all 10 new languages localize the app and preserve direction and units", a
     await expect(page.locator("#unitsSelect"), lang).toHaveValue("si");
     await expect(page.locator(".headline-values .main"), lang).toContainText("kW");
     await expect(page.locator("[data-i18n='appTitle']"), lang).not.toHaveText("EV Fire Apparatus Charging Heat Calculator");
-    await expect(page.locator(".left-column > section.card").first().locator("h2"), lang).not.toHaveText("Scenario");
-    await expect(page.locator(".right-column .card.out h2"), lang).not.toHaveText("Results");
-    await expect(page.locator(".left-column section").nth(3).locator("h2"), lang).not.toHaveText("Fleet Inventory");
+    await expectLocalizedWorkspace(page, lang);
     await expect(page.locator("#scenarioSaveCard h2"), lang).not.toHaveText("Save Scenario");
     await expect(page.locator("#reset"), lang).not.toHaveText("Reset to Defaults");
     await expect(page.locator("#openReport"), lang).not.toHaveText("Open Report");
     await expect(page.locator("#scenarioName"), lang).not.toHaveAttribute("placeholder", "Name this scenario…");
-    await expect(page.locator(".computed-field:first-child .tooltip-text"), lang).not.toContainText("Automatically calculated");
     await expectNoPlaceholderText(page);
     await expect(page.locator("html"), lang).toHaveAttribute("dir", lang === "he" ? "rtl" : "ltr");
     await expect(page.locator("#populatedEquation"), lang).toHaveCSS("direction", "ltr");
@@ -376,17 +427,22 @@ test("long localized header keeps controls grouped across responsive widths", as
   await page.setViewportSize({ width: 760, height: 900 });
   const mediumTitle = await box(page, ".header-title-block");
   const mediumControls = await box(page, ".header-controls");
-  const mediumLanguage = await box(page, ".header-controls .language-control:not(.units-control)");
-  const mediumUnits = await box(page, ".units-control");
+  const mediumLanguage = await box(page, "#languageSelect");
+  const mediumUnits = await box(page, "#unitsSelect");
   expect(mediumControls.y).toBeGreaterThan(mediumTitle.y);
   expect(Math.abs(mediumLanguage.y - mediumUnits.y)).toBeLessThan(12);
 
-  await page.setViewportSize({ width: 390, height: 844 });
-  const narrowLanguage = await box(page, ".header-controls .language-control:not(.units-control)");
-  const narrowUnits = await box(page, ".units-control");
-  expect(narrowUnits.y).toBeGreaterThan(narrowLanguage.y);
-  await expect(page.locator("#languageSelect")).toBeVisible();
-  await expect(page.locator("#unitsSelect")).toBeVisible();
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const language = await box(page, "#languageSelect");
+    const units = await box(page, "#unitsSelect");
+    expect(Math.abs(units.y - language.y)).toBeLessThan(12);
+    expect(language.x).toBeGreaterThanOrEqual(0);
+    expect(language.x + language.width).toBeLessThanOrEqual(units.x);
+    expect(units.x + units.width).toBeLessThanOrEqual(width);
+    await expect(page.locator("#languageSelect")).toBeVisible();
+    await expect(page.locator("#unitsSelect")).toBeVisible();
+  }
 });
 
 test("RTL header remains mirrored and usable", async ({ page }) => {
@@ -408,14 +464,11 @@ test("all 11 additional languages localize the app and default to SI", async ({ 
     await expect(page.locator("#unitsSelect"), lang).toHaveValue("si");
     await expect(page.locator(".headline-values .main"), lang).toContainText("kW");
     await expect(page.locator("[data-i18n='appTitle']"), lang).not.toHaveText("EV Fire Apparatus Charging Heat Calculator");
-    await expect(page.locator(".left-column > section.card").first().locator("h2"), lang).not.toHaveText("Scenario");
-    await expect(page.locator(".right-column .card.out h2"), lang).not.toHaveText("Results");
-    await expect(page.locator(".left-column section").nth(3).locator("h2"), lang).not.toHaveText("Fleet Inventory");
+    await expectLocalizedWorkspace(page, lang);
     await expect(page.locator("#scenarioSaveCard h2"), lang).not.toHaveText("Save Scenario");
     await expect(page.locator("#reset"), lang).not.toHaveText("Reset to Defaults");
     await expect(page.locator("#openReport"), lang).not.toHaveText("Open Report");
     await expect(page.locator("#scenarioName"), lang).not.toHaveAttribute("placeholder", "Name this scenario…");
-    await expect(page.locator(".computed-field:first-child .tooltip-text"), lang).not.toContainText("Automatically calculated");
     await expectNoPlaceholderText(page);
     await expectNoUnsafeVisibleOutput(page);
 
@@ -464,14 +517,14 @@ test("unit selector defaults, manual override, conversions, and result labels wo
   await page.locator("#unitsSelect").selectOption("si");
   await expect(page.locator("#baySf")).toHaveValue("300");
   await expect(page.locator("#deltaT")).toHaveValue(/5\.6/);
-  await expect(page.locator("#baySf").locator("xpath=..")).toContainText("m²");
-  await expect(page.locator("#deltaT").locator("xpath=..")).toContainText("°C");
+  await expect(page.locator("#bayUnit")).toContainText("m²");
+  await expect(page.locator("#deltaUnit")).toContainText("°C");
 
   await addDefaultTruck(page);
   await expect(page.locator(".headline-values .main")).toHaveText("19.50 kW");
   await expect(page.locator(".headline-values .sub")).toHaveText("66,534 BTU/h");
-  await expect(page.locator(".right-column .card.out .stat .u").nth(3)).toContainText("W/m²");
-  await expect(page.locator(".right-column .card.out .stat .u").nth(4)).toContainText("m³/h");
+  await expect(page.locator("#densityUnit")).toContainText("W/m²");
+  await expect(page.locator("#airUnit")).toContainText("m³/h");
   await expect(page.locator("#cfm")).toHaveText("10,467");
 
   await page.locator("#unitsSelect").selectOption("ip");
@@ -479,8 +532,8 @@ test("unit selector defaults, manual override, conversions, and result labels wo
   await expect(page.locator("#deltaT")).toHaveValue("10");
   await expect(page.locator(".headline-values .main")).toHaveText("66,534 BTU/h");
   await expect(page.locator(".headline-values .sub")).toHaveText("19.50 kW");
-  await expect(page.locator(".right-column .card.out .stat .u").nth(3)).toContainText("W/ft²");
-  await expect(page.locator(".right-column .card.out .stat .u").nth(4)).toContainText("CFM");
+  await expect(page.locator("#densityUnit")).toContainText("W/ft²");
+  await expect(page.locator("#airUnit")).toContainText("CFM");
   await expectNoUnsafeVisibleOutput(page);
 });
 
@@ -520,11 +573,11 @@ test("French selection does not leave observed English GUI fragments", async ({ 
   await addDefaultTruck(page);
   await page.locator("#languageSelect").selectOption("fr");
 
-  await expect(page.locator(".headline-result .kicker")).toHaveText("Chaleur totale vers la baie");
+  await expect(page.locator("#resultTitle")).toHaveText("Chaleur totale vers la baie");
   await expect(page.locator("#scenarioSummary")).toContainText("véhicules en charge");
   await expect(page.locator("#loadContextNote")).toContainText("Équivalent à");
   await expect(page.locator("#scenarioApplyCard")).not.toContainText("Presets replace");
-  await expect(page.locator(".left-column section").nth(3).locator("p.muted").first()).toContainText("Construisez votre flotte");
+  await expectLocalizedWorkspace(page, "fr");
   await expect(page.locator("#cabNote")).toContainText("chaleur de l’armoire");
   await expect(page.locator("#reset")).toHaveText("Réinitialiser");
   await expect(page.locator("#openReport")).toHaveText("Ouvrir le rapport");
@@ -557,7 +610,7 @@ test("reported incomplete languages have no placeholder text and use kW headline
     await expectNoPlaceholderText(page);
     await expect(page.locator("#reset")).not.toHaveText("Reset to Defaults");
     await expect(page.locator("#openReport")).not.toHaveText("Open Report");
-    await expect(page.locator(".right-column .card.out h2")).not.toHaveText("Results");
+    await expectLocalizedWorkspace(page, lang);
   }
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
   await page.locator("#languageSelect").selectOption("ar");
@@ -570,8 +623,9 @@ test("Persian stays Persian and Swedish reads with idiomatic UI terms", async ({
 
   await page.locator("#languageSelect").selectOption("fa");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.locator(".right-column .card.out h2")).toHaveText("نتایج");
-  await expect(page.locator(".right-column .card.out h3")).toHaveText("تفکیک");
+  await expectLocalizedWorkspace(page, "fa");
+  await expect(page.locator("#results h3")).toHaveText("منابع گرما");
+  await expect(page.locator("#resultTitle")).toHaveText("کل گرمای واردشده به سالن");
   await expect(page.locator("#cabNote")).toContainText("کابینت شارژر");
   await expect(page.locator("#cabNote")).toContainText("سالن");
   await expectNoPersianArabicBleed(page);
@@ -585,7 +639,8 @@ test("Persian stays Persian and Swedish reads with idiomatic UI terms", async ({
 
   await page.locator("#languageSelect").selectOption("sv");
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
-  await expect(page.locator(".right-column .card.out h3")).toHaveText("Uppdelning");
+  await expectLocalizedWorkspace(page, "sv");
+  await expect(page.locator("#results h3")).toHaveText("Värmekällor");
   await expect(page.locator("#cabNote")).toContainText("laddarskåp");
   await expect(page.locator("#cabNote")).toContainText("vagnhall");
   await expectNoAwkwardSwedishText(page);
@@ -708,7 +763,7 @@ test("oversized URL inventory is limited to 100 trucks and remains responsive", 
   }));
   await page.goto(`/index.html?inv=${encodeURIComponent(JSON.stringify(inv))}`);
 
-  await expect(page.locator("#invTotalTrucks")).toHaveText("100");
+  await expect(page.locator("#numVehicles")).toHaveText("100");
   await expect(page.locator("#inventoryBody tr")).toHaveCount(100);
   await expect(page.locator("#warningBox")).toBeVisible();
   await expect(page.locator("#addTruck")).toBeEnabled();

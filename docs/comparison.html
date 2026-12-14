@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apparatus bay heat calculator · Design comparison</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f6;color:#162d3c;font:1rem/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{margin:auto;width:min(94%,1600px);padding-block:32px}
+h1{font-size:clamp(1.45rem,3vw,2rem);margin:0;line-height:1.2;letter-spacing:-.035em}
+nav,p,.lead,.pair,.options,.linkbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+.lead,nav{justify-content:space-between}
+.lead{padding-block-end:24px;border-bottom:1px solid #c9d4d9}
+p{margin:8px 0 0;color:#435b6c}
+a{color:#185775;text-underline-offset:3px;padding:6px 0}
+a.try{background:#bd3124;color:white;font-weight:600;padding:11px 16px;border-radius:7px;text-decoration:none}
+a.try:hover{background:#a3251a}
+nav{margin:22px 0 14px}
+.options{gap:5px}
+button{font:inherit;background:white;color:inherit;border-radius:6px;border:1px solid #84939d;min-height:42px;padding:6px 14px;cursor:pointer}
+button[aria-pressed=true]{background:#142c3c;color:white;border-color:#142c3c}
+:focus-visible{outline:3px solid #006cc0;outline-offset:4px}
+.pair{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+.pair.phone{max-width:802px;margin:auto}
+figure{margin:0;min-width:0}
+figcaption{font-weight:680;margin:0 0 7px}
+img{width:100%;display:block;border:1px solid #c9d4d9;border-radius:6px}
+figure a{display:block}
+.linkbar{margin-top:26px;border-top:1px solid #c9d4d9;padding-top:18px;font-size:.94rem}
+@media(max-width:850px){.pair{grid-template-columns:1fr}.pair.phone{max-width:390px}main{padding-block:18px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="lead">
+    <div><h1>Charging heat in the apparatus bay</h1>
+      <p id="caption" aria-live="polite">Two of three charging · 150 kW requested per vehicle · 39.00 kW of heat</p>
+    </div>
+    <a class="try" id="try" href="../index.html">Try this fleet ↗</a>
+  </div>
+  <nav aria-label="Screenshot comparison">
+    <div class="options">
+      <button data-set="desktop" aria-pressed="true">Desktop</button>
+      <button data-set="phone" aria-pressed="false">Phone</button>
+      <button data-set="empty" aria-pressed="false">First visit</button>
+    </div>
+    <span id="size">1,440 × 960 CSS pixels</span>
+  </nav>
+  <div id="pair" class="pair">
+    <figure><figcaption>Before</figcaption><a href="screenshots/redesign/before-desktop.png"><img src="screenshots/redesign/before-desktop.png" alt="Original desktop calculator"></a></figure>
+    <figure><figcaption>After</figcaption><a href="screenshots/redesign/after-desktop.png"><img src="screenshots/redesign/after-desktop.png" alt="Revised desktop calculator"></a></figure>
+  </div>
+  <div class="linkbar">
+    <a href="screenshots/redesign/after-full.png">Full calculator</a>
+    <a href="screenshots/redesign/after-phone-full.png">Full phone layout</a>
+    <a href="screenshots/redesign/three-charging.png">Third vehicle charging</a>
+    <a href="screenshots/redesign/outside-desktop.png">Cabinet outside</a>
+    <a href="screenshots/redesign/shared-phone.png">Shared assumptions</a>
+    <a href="screenshots/redesign/calculation-method.png">Calculation method</a>
+    <a href="screenshots/redesign/after-report.png">Report</a>
+    <a href="layout-study.html">Design sketches</a>
+    <a href="redesign.md">Research and checks</a>
+  </div>
+</main>
+<script>
+const trucks = [
+  {id:"rtx",name:"Rosenbauer RTX",packKWh:132,vehMaxKW:150,charging:true},
+  {id:"vol",name:"Pierce Volterra",packKWh:155,vehMaxKW:150,charging:true},
+  {id:"eone",name:"E-ONE Vector",packKWh:327,vehMaxKW:200,charging:false}
+];
+const params = new URLSearchParams({sf:5000,nv:3,cc:2,ct:"L3",p:150,cl:"in",ec:95,ev:92,br:100,dt:10,df:1,s:0,units:"ip",inv:JSON.stringify(trucks)});
+const buttons = document.querySelectorAll("button");
+const caption = document.querySelector("#caption");
+const example = caption.textContent;
+const launch = document.querySelector("#try");
+function show(view){
+  const phone = view === "phone";
+  const first = view === "empty";
+  document.querySelector("#pair").classList.toggle("phone",phone);
+  document.querySelector("#size").textContent = phone ? "390 × 844 CSS pixels" : "1,440 × 960 CSS pixels";
+  caption.textContent = first ? "Default I-P settings · Empty fleet · 0.00 kW of heat" : example;
+  launch.href = first ? "../index.html?units=ip" : "../index.html?" + params;
+  launch.textContent = first ? "Open calculator ↗" : "Try this fleet ↗";
+  buttons.forEach(button => button.setAttribute("aria-pressed",String(button.dataset.set === view)));
+  document.querySelectorAll("figure").forEach(figure => {
+    const state = figure.querySelector("figcaption").textContent;
+    const src = "screenshots/redesign/" + state.toLowerCase() + "-" + view + ".png";
+    figure.querySelector("a").href = src;
+    const image = figure.querySelector("img");
+    image.src = src;
+    image.alt = state + " redesign, " + (first ? "empty fleet" : view + " mixed fleet");
+  });
+}
+buttons.forEach(button => button.addEventListener("click", () => show(button.dataset.set)));
+show("desktop");
+</script>
+</body>
+</html>

@@ -108,14 +108,30 @@ function dispatch(window, id, eventName) {
   window.document.getElementById(id).dispatchEvent(new window.Event(eventName, { bubbles: true }));
 }
 
-function tooltipForLabel(document, labelText) {
-  const containers = Array.from(document.querySelectorAll("label, .computed-field-label, th"));
-  const label = containers.find((candidate) => {
-    const clone = candidate.cloneNode(true);
-    clone.querySelectorAll(".tooltip").forEach((tooltip) => tooltip.remove());
-    return clone.textContent.replace(/\s+/g, " ").trim().includes(labelText);
-  });
-  return label?.querySelector(".tooltip-text")?.textContent.replace(/\s+/g, " ").trim() ?? "";
+function helpFor(document, key) {
+  const button = document.querySelector(`button.help[data-tip="${key}"]`);
+  expect(button, key).not.toBeNull();
+  const text = document.getElementById(button.getAttribute("aria-controls"));
+  expect(text?.matches(".tooltip-text"), key).toBe(true);
+  return { button, text };
+}
+
+function expectLocalizedWorkspace(document, I18N, lang) {
+  const labels = {
+    "#setupTitle": "chargingSetup",
+    "#resultTitle": "totalHeatKicker",
+    "#results h3": "sourceHeat",
+    "#fleetTitle": "fleetTitle",
+    "#fleetHint": document.querySelector("#inventoryTable").hidden ? "selectTruckModelLabel" : "fleetHint",
+    "#share": "copyLink"
+  };
+  for (const [selector, key] of Object.entries(labels)) {
+    expect(I18N[lang][key], `${lang}.${key}`).not.toBe(I18N.en[key]);
+    expect(document.querySelector(selector).textContent.trim(), `${lang} ${selector}`).toBe(I18N[lang][key]);
+  }
+  const { button, text } = helpFor(document, "chargingNowTooltip");
+  expect(button.getAttribute("aria-label"), lang).toBe(I18N[lang].chargingNowHeader);
+  expect(text.textContent.trim(), lang).toBe(I18N[lang].chargingNowTooltip);
 }
 
 const untranslatedFragments = [
@@ -143,7 +159,8 @@ const untranslatedFragments = [
   "Save current scenario",
   "Open Report",
   "Reset to Defaults",
-  "Copy shareable URL"
+  "Copy shareable URL",
+  "Copy link"
 ];
 
 function visibleGuiText(document) {
@@ -392,12 +409,12 @@ describe("UI summary, presets, and report mode", () => {
 
     document.getElementById("baySf").dispatchEvent(new dom.window.Event("change", { bubbles: true }));
     dom.window.setUnitSystem("si", { manual: true });
-    expect(document.querySelector("label[for='baySf']")?.textContent || document.querySelector("#baySf").closest("div").querySelector("label").textContent).toContain("m²");
-    expect(document.querySelector("#deltaT").closest("div").querySelector("label").textContent).toContain("°C");
+    expect(document.getElementById("bayUnit").textContent).toContain("m²");
+    expect(document.getElementById("deltaUnit").textContent).toContain("°C");
     expect(document.querySelector(".headline-values .main").textContent).toBe("19.50 kW");
     expect(document.querySelector(".headline-values .sub").textContent).toBe("66,534 BTU/h");
-    expect(document.querySelectorAll(".right-column .card.out .stat .u")[3].textContent).toContain("W/m²");
-    expect(document.querySelectorAll(".right-column .card.out .stat .u")[4].textContent).toContain("m³/h");
+    expect(document.getElementById("densityUnit").textContent).toContain("W/m²");
+    expect(document.getElementById("airUnit").textContent).toContain("m³/h");
     expect(document.getElementById("wPerSf").textContent).toBe("63.60");
     expect(document.getElementById("cfm").textContent).toBe("10,467");
     expect(document.getElementById("loadContextNote").textContent).toContain("19.50 kW");
@@ -405,8 +422,8 @@ describe("UI summary, presets, and report mode", () => {
     dom.window.setUnitSystem("ip", { manual: true });
     expect(document.querySelector(".headline-values .main").textContent).toBe("66,534 BTU/h");
     expect(document.querySelector(".headline-values .sub").textContent).toBe("19.50 kW");
-    expect(document.querySelectorAll(".right-column .card.out .stat .u")[3].textContent).toContain("W/ft²");
-    expect(document.querySelectorAll(".right-column .card.out .stat .u")[4].textContent).toContain("CFM");
+    expect(document.getElementById("densityUnit").textContent).toContain("W/ft²");
+    expect(document.getElementById("airUnit").textContent).toContain("CFM");
     expect(document.getElementById("wPerSf").textContent).toBe("5.91");
     expect(document.getElementById("cfm").textContent).toBe("6,161");
     expect(document.getElementById("totalKW").textContent).toBe("19.50");
@@ -452,13 +469,16 @@ describe("UI summary, presets, and report mode", () => {
     addTruck(dom.window);
     dom.window.toggleCharging(inventory(dom.window)[1].id, false);
 
-    expect(dom.window.document.getElementById("numVehicles").textContent).toBe("2");
-    expect(dom.window.document.getElementById("concurrent").textContent).toBe("1");
     expect(dom.window.document.getElementById("numVehicles").classList.contains("computed-value")).toBe(true);
     expect(dom.window.document.getElementById("numVehicles").classList.contains("readonly-metric")).toBe(true);
     expect(dom.window.document.getElementById("concurrent").classList.contains("computed-value")).toBe(true);
     expect(dom.window.document.getElementById("concurrent").classList.contains("readonly-metric")).toBe(true);
-    expect(dom.window.document.querySelector(".computed-field-grid")).not.toBeNull();
+    const count = dom.window.document.getElementById("fleetCount");
+    expect(count.querySelector("#concurrent").textContent).toBe("1");
+    expect(count.querySelector("#numVehicles").textContent).toBe("2");
+    expect(count.textContent.trim()).toBe("1 of 2 charging");
+    expect(count.querySelector("input")).toBeNull();
+    expect(dom.window.document.getElementById("fleetHint").textContent.trim()).toBe(dom.window.I18N.en.fleetHint);
     expect(dom.window.document.body.textContent).not.toContain("Calculated from inventory");
     expect(dom.window.document.body.textContent).not.toContain("Calculated from checkboxes");
     expect(dom.window.document.getElementById("scenarioSummary").textContent).toContain("1 of 2 trucks charging at 150 kW");
@@ -493,7 +513,7 @@ describe("UI summary, presets, and report mode", () => {
     dom.window.toggleCharging(inventory(dom.window)[1].id, false);
 
     expect(dom.window.document.querySelector("#chargingNowHeader").textContent).toContain("Charging now");
-    expect(dom.window.document.querySelector("#chargingNowHeader .tooltip-text").textContent).toContain("simultaneous charging heat load");
+    expect(helpFor(dom.window.document, "chargingNowTooltip").text.textContent).toContain("simultaneous charging heat load");
     const rows = dom.window.document.querySelectorAll("#inventoryBody tr");
     expect(rows[0].classList.contains("charging-active")).toBe(true);
     expect(rows[1].classList.contains("charging-inactive")).toBe(true);
@@ -541,7 +561,7 @@ describe("UI summary, presets, and report mode", () => {
     expect(dom.window.document.querySelector("#scenarioSelect optgroup[label='Saved scenarios']")).not.toBeNull();
   });
 
-  it("splits scenario apply and save controls into separate cards", () => {
+  it("groups distinct apply and save actions inside the scenarios disclosure", () => {
     const dom = createApp();
     const presetCard = dom.window.document.getElementById("scenarioApplyCard");
     const saveCard = dom.window.document.getElementById("scenarioSaveCard");
@@ -555,9 +575,13 @@ describe("UI summary, presets, and report mode", () => {
     expect(saveCard.querySelector("#saveScenario")).not.toBeNull();
     expect(dom.window.document.getElementById("scenarioName").placeholder).toBe("Name this scenario…");
     expect(dom.window.document.getElementById("deleteScenario").title).toBe("Delete the currently selected saved scenario.");
-    expect(dom.window.document.getElementById("deleteScenario").textContent.trim()).toBe("🗑️");
-    expect(dom.window.document.querySelector(".scenario-apply-row").classList.contains("scenario-control-row")).toBe(true);
-    expect(dom.window.document.querySelector(".scenario-save-row").classList.contains("scenario-control-row")).toBe(true);
+    expect(presetCard.querySelector("#deleteScenario svg")).not.toBeNull();
+    const scenarios = dom.window.document.querySelector("details#scenarios");
+    expect(scenarios.open).toBe(false);
+    expect(scenarios.contains(presetCard)).toBe(true);
+    expect(scenarios.contains(saveCard)).toBe(true);
+    expect(presetCard.querySelector("h2").textContent.trim()).toBe(dom.window.I18N.en.exampleSavedScenarioTitle);
+    expect(saveCard.querySelector("h2").textContent.trim()).toBe(dom.window.I18N.en.saveScenarioTitle);
   });
 
   it("disables built-in preset deletion and confirms saved scenario deletion", () => {
@@ -588,7 +612,7 @@ describe("UI summary, presets, and report mode", () => {
     addTruck(dom.window, { name: "<script>window.__reportXss=true</script>" });
 
     expect(dom.window.document.getElementById("exportPDF")).toBeNull();
-    expect(dom.window.document.getElementById("openReport").textContent).toBe("Open Report");
+    expect(dom.window.document.getElementById("openReport").textContent.trim()).toBe("Open Report");
     const html = dom.window.generateReportHTML();
 
     expect(html).toContain("Scenario Report");
@@ -695,31 +719,31 @@ describe("UI summary, presets, and report mode", () => {
 
     dom.window.applyLanguage("de");
     expect(dom.window.document.querySelector("[data-i18n='appTitle']").textContent).toBe(dom.window.I18N.de.appTitle);
-    expect(dom.window.document.querySelector(".pill").textContent).toBe(dom.window.I18N.de.unitPillSi);
-    expect(dom.window.document.getElementById("applyScenario").textContent).toBe("Anwenden");
-    expect(dom.window.document.getElementById("saveScenario").textContent).toBe("Aktuelles Szenario speichern");
-    expect(dom.window.document.getElementById("reset").textContent).toBe("Standardwerte zurücksetzen");
-    expect(dom.window.document.getElementById("share").textContent).toBe("Teilbare URL kopieren");
-    expect(dom.window.document.getElementById("openReport").textContent).toBe("Bericht öffnen");
+    expect(dom.window.document.querySelector("#unitsSelect option:checked").textContent).toBe("Metrisch / SI");
+    expect(dom.window.document.getElementById("applyScenario").textContent.trim()).toBe("Anwenden");
+    expect(dom.window.document.getElementById("saveScenario").textContent.trim()).toBe("Aktuelles Szenario speichern");
+    expect(dom.window.document.getElementById("reset").textContent.trim()).toBe("Standardwerte zurücksetzen");
+    expectLocalizedWorkspace(dom.window.document, dom.window.I18N, "de");
+    expect(dom.window.document.getElementById("openReport").textContent.trim()).toBe("Bericht öffnen");
     expect(dom.window.document.getElementById("scenarioName").placeholder).toBe("Dieses Szenario benennen…");
     expect(dom.window.document.getElementById("deleteScenario").getAttribute("aria-label")).toBe("Das aktuell gewählte gespeicherte Szenario löschen.");
     expect(dom.window.document.querySelector("#chargeType option[value='L3']").textContent).toBe("Level 3 (DC-Schnellladen)");
     expect(dom.window.document.querySelector("#scenarioSelect optgroup").label).toBe("Beispielvorgaben");
-    expect(dom.window.document.querySelector(".right-column .card.out h2").textContent).toBe("Ergebnisse");
-    expect(dom.window.document.querySelector(".computed-field:first-child .computed-field-label").textContent).toContain("Fahrzeuge gesamt");
-    expect(dom.window.document.querySelector(".computed-field:first-child .tooltip-text").textContent).toContain("Flotteninventar");
+    expect(dom.window.document.querySelector("#resultTitle").textContent.trim()).toBe("Gesamtwärme in die Halle");
+    expect(dom.window.document.getElementById("fleetCount").textContent.trim()).toBe("0 von 0 am Laden");
+    expect(dom.window.document.getElementById("share").textContent.trim()).toBe("Link kopieren");
     expect(dom.window.document.getElementById("scenarioSummary").textContent).toContain("Fahrzeugen");
 
     addTruck(dom.window, { name: "User Saved Name" });
     dom.window.saveCurrentScenario("My untranslated scenario");
     dom.window.applyLanguage("es");
     expect(dom.window.document.querySelector("#scenarioSelect option[value^='saved:']").textContent).toBe("My untranslated scenario");
-    expect(dom.window.document.getElementById("applyScenario").textContent).toBe("Aplicar");
-    expect(dom.window.document.getElementById("saveScenario").textContent).toBe("Guardar escenario actual");
+    expect(dom.window.document.getElementById("applyScenario").textContent.trim()).toBe("Aplicar");
+    expect(dom.window.document.getElementById("saveScenario").textContent.trim()).toBe("Guardar escenario actual");
 
     dom.window.applyLanguage("ar");
     expect(dom.window.document.documentElement.dir).toBe("rtl");
-    expect(dom.window.document.querySelector(".formula-math").style.direction || dom.window.getComputedStyle(dom.window.document.querySelector(".formula-math")).direction).toBe("ltr");
+    expect(dom.window.document.querySelector("#method .formula-math").style.direction || dom.window.getComputedStyle(dom.window.document.querySelector("#method .formula-math")).direction).toBe("ltr");
     expect(dom.window.document.getElementById("populatedEquation").style.direction || dom.window.getComputedStyle(dom.window.document.getElementById("populatedEquation")).direction).toBe("ltr");
 
     const arabicReport = dom.window.generateReportHTML();
@@ -769,15 +793,15 @@ describe("UI summary, presets, and report mode", () => {
     addTruck(dom.window);
     dom.window.applyLanguage("fr");
 
-    expect(dom.window.document.querySelector(".headline-result .kicker").textContent).toBe("Chaleur totale vers la baie");
+    expect(dom.window.document.querySelector("#resultTitle").textContent.trim()).toBe("Chaleur totale vers la baie");
     expect(dom.window.document.getElementById("scenarioSummary").textContent).toContain("véhicules en charge");
     expect(dom.window.document.getElementById("scenarioSummary").textContent).not.toContain("trucks charging");
     expect(dom.window.document.getElementById("loadContextNote").textContent).toContain("Équivalent à");
     expect(dom.window.document.getElementById("scenarioApplyCard").textContent).not.toContain("Presets replace");
-    expect(dom.window.document.querySelector(".left-column section:nth-of-type(4) > p.muted").textContent).toContain("Construisez votre flotte");
+    expectLocalizedWorkspace(dom.window.document, dom.window.I18N, "fr");
     expect(dom.window.document.getElementById("cabNote").textContent).toContain("chaleur de l’armoire");
-    expect(dom.window.document.getElementById("reset").textContent).toBe("Réinitialiser");
-    expect(dom.window.document.getElementById("openReport").textContent).toBe("Ouvrir le rapport");
+    expect(dom.window.document.getElementById("reset").textContent.trim()).toBe("Réinitialiser");
+    expect(dom.window.document.getElementById("openReport").textContent.trim()).toBe("Ouvrir le rapport");
     expectNoUntranslatedFragments(visibleGuiText(dom.window.document), "visible GUI fr");
 
     const report = dom.window.generateReportHTML();
@@ -841,11 +865,8 @@ describe("UI summary, presets, and report mode", () => {
       expect(document.getElementById("unitsSelect").value, lang).toBe("si");
       expect(document.querySelector("[data-i18n='appTitle']").textContent, lang).toBe(I18N[lang].appTitle);
       expect(document.querySelector("[data-i18n='appTitle']").textContent, lang).not.toBe(english.appTitle);
-      expect(document.querySelector(".left-column > section.card:first-of-type h2").textContent, lang).toBe(I18N[lang].scenarioTitle);
-      expect(document.querySelector(".right-column .card.out h2").textContent, lang).toBe(I18N[lang].resultsTitle);
-      expect(document.querySelector(".left-column section:nth-of-type(4) h2").textContent, lang).toBe(I18N[lang].fleetTitle);
+      expectLocalizedWorkspace(document, I18N, lang);
       expect(document.getElementById("scenarioName").placeholder, lang).toBe(I18N[lang].saveNamePlaceholder);
-      expect(document.querySelector(".computed-field:first-child .tooltip-text").textContent, lang).toBe(I18N[lang].vehiclesTotalTooltip);
       expect(document.querySelector(".headline-values .main").textContent, lang).toMatch(/kW$/);
       expectNoPlaceholderText(visibleGuiText(document), `visible GUI ${lang}`);
 
@@ -887,12 +908,9 @@ describe("UI summary, presets, and report mode", () => {
 
       expect(document.getElementById("unitsSelect").value, lang).toBe("si");
       expect(document.querySelector("[data-i18n='appTitle']").textContent, lang).toBe(I18N[lang].appTitle);
-      expect(document.querySelector(".left-column > section.card:first-of-type h2").textContent, lang).toBe(I18N[lang].scenarioTitle);
-      expect(document.querySelector(".right-column .card.out h2").textContent, lang).toBe(I18N[lang].resultsTitle);
-      expect(document.querySelector(".left-column section:nth-of-type(4) h2").textContent, lang).toBe(I18N[lang].fleetTitle);
+      expectLocalizedWorkspace(document, I18N, lang);
       expect(document.getElementById("scenarioName").placeholder, lang).toBe(I18N[lang].saveNamePlaceholder);
-      expect(document.querySelector(".computed-field:first-child .tooltip-text").textContent, lang).toBe(I18N[lang].vehiclesTotalTooltip);
-      expect(document.getElementById("reset").textContent, lang).toBe(I18N[lang].resetDefaults);
+      expect(document.getElementById("reset").textContent.trim(), lang).toBe(I18N[lang].resetDefaults);
       expect(document.getElementById("buyMeCoffeeLink").textContent, lang).toBe(I18N[lang].buyMeCoffee);
       expect(document.querySelector(".headline-values .main").textContent, lang).toMatch(/kW$/);
       expectNoPlaceholderText(visibleGuiText(document), `visible GUI ${lang}`);
@@ -929,8 +947,9 @@ describe("UI summary, presets, and report mode", () => {
     expect(document.documentElement.dir).toBe("rtl");
     expect(visibleGuiText(document)).not.toMatch(persianArabicIntrusionPattern);
     expect(dom.window.generateReportHTML()).not.toMatch(persianArabicIntrusionPattern);
-    expect(document.querySelector(".right-column .card.out h2").textContent).toBe("نتایج");
-    expect(document.querySelector(".right-column .card.out h3").textContent).toBe("تفکیک");
+    expectLocalizedWorkspace(document, I18N, "fa");
+    expect(document.querySelector("#results h3").textContent.trim()).toBe("منابع گرما");
+    expect(document.querySelector("#resultTitle").textContent.trim()).toBe("کل گرمای واردشده به سالن");
     expect(document.getElementById("cabNote").textContent).toContain("کابینت شارژر");
     expect(document.getElementById("cabNote").textContent).toContain("سالن");
 
@@ -941,8 +960,9 @@ describe("UI summary, presets, and report mode", () => {
     expect(document.documentElement.dir).toBe("ltr");
     expect(visibleGuiText(document)).not.toMatch(swedishAwkwardTextPattern);
     expect(dom.window.generateReportHTML()).not.toMatch(swedishAwkwardTextPattern);
-    expect(document.querySelector(".right-column .card.out h3").textContent).toBe("Uppdelning");
-    expect(document.querySelector(".formula-title:nth-of-type(1)")?.textContent ?? I18N.sv.calculationMethodTitle).toContain("Beräkningsmetod");
+    expectLocalizedWorkspace(document, I18N, "sv");
+    expect(document.querySelector("#results h3").textContent.trim()).toBe("Värmekällor");
+    expect(document.querySelector("#method > summary").textContent).toContain("Beräkningsmetod");
     expect(document.getElementById("cabNote").textContent).toContain("laddarskåp");
     expect(document.getElementById("cabNote").textContent).toContain("vagnhall");
   });
@@ -1066,48 +1086,58 @@ describe("numeric field bounds", () => {
     const button = dom.window.document.querySelector("#inventoryBody .btn-icon");
 
     expect(button).not.toBeNull();
-    expect(button.textContent.trim()).toBe("🗑️");
-    expect(button.getAttribute("aria-label")).toBe("Remove truck");
+    expect(button.querySelector("svg")).not.toBeNull();
+    expect(button.getAttribute("aria-label")).toContain("Remove truck");
+    expect(button.getAttribute("aria-label")).toContain("Rosenbauer RTX");
     expect(button.title).toBe("Remove truck");
   });
 });
 
-describe("help tooltips", () => {
-  it("adds help text for scenario fields and includes relevant limits", () => {
-    const dom = createApp();
-    const { document } = dom.window;
-    const expected = [
-      ["Vehicles total", ["Fleet Inventory", "greyed out", "100 trucks"]],
-      ["Simultaneous charging vehicles", ["Charging?", "greyed out", "100 trucks"]],
-      ["Charging type", ["Level 2", "19.2 kW", "Level 3", "2,000 kW"]],
-      ["Per-vehicle charge power", ["Requested charging power", "Max Charge", "0–2,000 kW", "19.2 kW"]],
-      ["Diversity factor", ["coincident peak load", "1.0", "0–1"]],
-      ["Charger cabinet location", ["charger cabinet losses", "In bay", "Outdoor / Elec. room"]],
-      ["Charger efficiency", ["charger loss heat", "In bay", "80–99.9%"]],
-      ["Vehicle charging efficiency", ["vehicle-side heat", "BTMS exhaust to room", "80–99.9%"]],
-      ["BTMS exhaust to room", ["vehicle-side heat", "0%", "100%", "0–100%"]],
-      ["Ventilation ΔT", ["CFM", "1.08 × ΔT", "1–100°F"]],
-      ["Safety factor", ["design headroom", "0–100%"]]
-    ];
+describe("field help", () => {
+  const fields = [
+    ["chargingNowTooltip", "chargingNowHeader", ["simultaneous charging heat load"]],
+    ["chargingTypeTooltip", "chargingTypeLabel", ["Level 2", "19.2 kW", "Level 3", "2,000 kW"]],
+    ["chargePowerTooltip", "requestedPower", ["Requested charging power", "Max Charge", "0–2,000 kW", "19.2 kW"]],
+    ["diversityTooltip", "assumptionDiversity", ["coincident peak load", "1.0", "0–1"]],
+    ["cabinetTooltip", "cabinetLocationLabel", ["charger cabinet losses", "In bay", "Outdoor / Elec. room"]],
+    ["etaChargerTooltip", "assumptionChargerEfficiency", ["charger loss heat", "In bay", "80–99.9%"]],
+    ["etaVehicleTooltip", "assumptionVehicleEfficiency", ["vehicle-side heat", "BTMS exhaust to room", "80–99.9%"]],
+    ["btmsTooltip", "assumptionBtms", ["vehicle-side heat", "0%", "100%", "0–100%"]],
+    ["deltaTIpTooltip", "temperatureRise", ["CFM", "1.08 × ΔT", "1–100°F"]],
+    ["safetyTooltip", "assumptionSafety", ["design headroom", "0–100%"]]
+  ];
 
-    for (const [label, snippets] of expected) {
-      const text = tooltipForLabel(document, label);
-      expect(text, label).not.toBe("");
+  it("connects each field to its explanation and limits", () => {
+    const { document, I18N } = createApp().window;
+    for (const [key, label, snippets] of fields) {
+      const { button, text } = helpFor(document, key);
+      expect(button.getAttribute("aria-label"), key).toBe(I18N.en[label]);
+      expect(text.textContent.trim(), key).toBe(I18N.en[key]);
       for (const snippet of snippets) {
-        expect(text, `${label}: ${snippet}`).toContain(snippet);
+        expect(text.textContent, `${key}: ${snippet}`).toContain(snippet);
       }
     }
   });
 
-  it("makes help tags accessible by title, aria-label, and keyboard focus", () => {
+  it("exposes keyboard focus and the current disclosure state for every help button", () => {
     const dom = createApp();
-    const helpTags = Array.from(dom.window.document.querySelectorAll(".tooltip"));
-
-    expect(helpTags.length).toBeGreaterThanOrEqual(12);
-    for (const tag of helpTags) {
-      expect(tag.getAttribute("tabindex")).toBe("0");
-      expect(tag.getAttribute("aria-label")).toBe(tag.querySelector(".tooltip-text").textContent.trim());
-      expect(tag.getAttribute("title")).toBe(tag.querySelector(".tooltip-text").textContent.trim());
+    addTruck(dom.window);
+    const { document } = dom.window;
+    document.getElementById("assumptions").open = true;
+    expect(document.querySelectorAll("button.help[data-tip]")).toHaveLength(fields.length);
+    for (const [key] of fields) {
+      const { button, text } = helpFor(document, key);
+      expect(button.tabIndex, key).toBe(0);
+      button.focus();
+      expect(document.activeElement, key).toBe(button);
+      expect(button.getAttribute("aria-expanded"), key).toBe("false");
+      expect(text.hidden, key).toBe(true);
+      button.click();
+      expect(button.getAttribute("aria-expanded"), key).toBe("true");
+      expect(text.hidden, key).toBe(false);
+      button.click();
+      expect(button.getAttribute("aria-expanded"), key).toBe("false");
+      expect(text.hidden, key).toBe(true);
     }
   });
 });
@@ -1198,5 +1228,44 @@ describe("report mode safety", () => {
     expect(dom.window.open).toHaveBeenCalled();
     expect(written[0]).toContain("Scenario Report");
     expect(written[0]).toContain("Print / Save as PDF");
+  });
+});
+
+describe("traceable estimates", () => {
+  it("uses the same per-truck caps in the equation, source totals, HTML and numeric workbook", () => {
+    const { window } = createApp();
+    const { document } = window;
+    document.getElementById("chargePower").value = "250";
+    addTruck(window, { name: "Engine <2>", vehMaxKW: 150 });
+    addTruck(window, { name: "Reserve", vehMaxKW: 80 });
+    addTruck(window, { name: "Idle truck", vehMaxKW: 20, charging:false });
+    expect(document.getElementById("cabKW").textContent).toBe("11.50");
+    expect(document.getElementById("vehKW").textContent).toBe("18.40");
+    expect(document.getElementById("limits").textContent).toContain("Reserve is limited to 80 kW");
+    expect(document.getElementById("limits").textContent).not.toContain("Idle truck");
+    const equation = document.getElementById("populatedEquation").textContent;
+    expect(equation).toContain("150 + 80");
+    expect(equation).toContain("= 29.90 kW");
+    const report = window.generateReportHTML();
+    expect(report).toContain("Engine &lt;2&gt; is limited to 150 kW");
+    expect(report).toContain("11.50 kW");
+    expect(report).toContain("18.40 kW");
+    expect(report).toContain(equation);
+    const sheet = window.generateReportWorksheetXML();
+    for (const value of ["11.5", "18.4", "29.9"]) expect(sheet).toContain("<v>" + value + "</v>");
+  });
+
+  it("has a complete count, limit and override vocabulary in each language", () => {
+    const {window} = createApp();
+    for(const [code,copy] of Object.entries(window.I18N)){
+      for(const [key,terms] of [["countCharging",["{active}","{total}"]],["limited",["{name}","{power}"]]]){
+        for(const term of terms) expect(copy[key],code + "." + key).toContain(term);
+      }
+      if (code !== "en") {
+        for(const key of ["changed","lastValid","perTruck","sourceHeat","copyLink","assumptions","purpose"]) {
+          expect(copy[key],code + "." + key).not.toEqual(window.I18N.en[key]);
+        }
+      }
+    }
   });
 });
